@@ -2,19 +2,22 @@ PYTHON ?= python3
 NVCC ?= nvcc
 CUDA_ARCH ?= sm_86
 
-.PHONY: help test test-3mode bench-cpu lean-verify lean-test cuda-build check-zero-spill audit-hygiene clean
+.PHONY: help test test-3mode bench-cpu lean-verify lean-test cuda-build check-zero-spill cuda-build-all cuda-verify-ptxas cuda-verify-e2e audit-hygiene clean
 
 help:
 	@echo "HoloSphere targets:"
-	@echo "  make test          Run CPU unit test suite (CUDA_VISIBLE_DEVICES='')"
-	@echo "  make test-3mode    Run 3-mode isolated -I parity (-I -B, -I -O -B, -I -B -W error)"
-	@echo "  make bench-cpu     Run PREREG-S114 CPU preflight parity & gradcheck benchmark"
-	@echo "  make lean-verify   Verify pure-Init Lean 4.36.0 suite (5 modules, 51 theorems, 0 sorryAx)"
-	@echo "  make lean-test     Run 3-mode isolated -I Lean R5 verification test suite"
-	@echo "  make cuda-build       Compile all bare-metal sm_86 CUDA kernels (printing ptxas stats)"
-	@echo "  make check-zero-spill Verify sm_86 ptxas zero-spill receipts and cu_sha256 source bindings"
-	@echo "  make audit-hygiene Verify 0 bare asserts, 0 /home/ leaks, 0 weights, 0 __pycache__"
-	@echo "  make clean         Remove build artifacts and bytecode"
+	@echo "  make test              Run CPU unit test suite (CUDA_VISIBLE_DEVICES='')"
+	@echo "  make test-3mode        Run 3-mode isolated -I parity (-I -B, -I -O -B, -I -B -W error)"
+	@echo "  make bench-cpu         Run PREREG-S114 CPU preflight parity & gradcheck benchmark"
+	@echo "  make lean-verify       Verify pure-Init Lean 4.36.0 suite (5 modules, 51 theorems, 0 sorryAx)"
+	@echo "  make lean-test         Run 3-mode isolated -I Lean R5 verification test suite"
+	@echo "  make cuda-build        Compile all bare-metal sm_86 CUDA kernels (printing ptxas stats)"
+	@echo "  make check-zero-spill  Verify sm_86 ptxas zero-spill receipts and cu_sha256 source bindings"
+	@echo "  make cuda-build-all    Compile all 40/40 core/S117/V3 sm_86 kernels offline via local nvcc (0 B spills enforced)"
+	@echo "  make cuda-verify-ptxas Verify 13 pinned nvcc 13.4.92 ptxas receipts (S117 11/11 + V3 2/2) + 27-kernel SU(2) source SHA"
+	@echo "  make cuda-verify-e2e   Verify 16/16 zero-spill E2E engine ptxas + Zone-B live receipts & stdlib ABI"
+	@echo "  make audit-hygiene     Verify 0 bare asserts, 0 /home/ leaks, 0 weights, 0 __pycache__"
+	@echo "  make clean             Remove build artifacts and bytecode"
 
 test:
 	CUDA_VISIBLE_DEVICES="" PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -B -m unittest discover -s tests -p "test_*.py" -v
@@ -56,6 +59,9 @@ cuda-build:
 check-zero-spill:
 	CUDA_VISIBLE_DEVICES="" PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -I -B -c "import hashlib, json, pathlib, sys; root = pathlib.Path('holosphere/kernels/csrc'); [sys.exit(f'FAIL {r}') if (d := json.loads((root / r).read_text('utf-8')))['nonzero_spill_kernels'] != 0 or hashlib.sha256((root / d['cu_filename']).read_bytes()).hexdigest() != d['cu_sha256'] else print('OK', r, d['total_kernels'], 'kernels') for r in ('ptxas_s117_zero_spill_receipt.json', 'ptxas_v3_frontier_zero_spill_receipt.json')]"
 
+cuda-verify-e2e:
+	CUDA_VISIBLE_DEVICES="" PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -I -B holosphere/e2e_engine.py --verify-receipt --self-test --json
+
 audit-hygiene:
 	CUDA_VISIBLE_DEVICES="" PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -I -B tests/test_repo_hygiene.py -v
 
@@ -63,3 +69,13 @@ clean:
 	rm -rf build dist *.egg-info holosphere/kernels/csrc/*.so holosphere/kernels/csrc/*.o
 	find . -name "__pycache__" -type d -prune -exec rm -rf {} +
 	find . -name "*.pyc" -delete
+
+# Local offline nvcc compile of all 40/40 core/S117/V3 sm_86 kernels (27 + 11 + 2, 0 B spills enforced)
+cuda-build-all:
+	CUDA_VISIBLE_DEVICES="" PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -I -B holosphere/kernels/ptxas_check.py \
+		--nvcc "$(NVCC)" --arch "$(CUDA_ARCH)" --compile --json
+
+# CPU receipt check: verifies 13 committed nvcc 13.4.92 receipts (S117 11/11 + V3 2/2) + 27-kernel SU(2) source presence/SHA
+cuda-verify-ptxas:
+	CUDA_VISIBLE_DEVICES="" PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -I -B holosphere/kernels/ptxas_check.py \
+		--verify-receipts --json

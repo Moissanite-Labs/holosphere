@@ -206,7 +206,7 @@ class TestTelemetryCayleyAndVarDepth(unittest.TestCase):
             )
         self.assertEqual(cm_ov_tel.exception.code, "TEL_STEP_MS")
 
-     # Cross-repo 128/128 profile_sha256() parity (always-on pinned digest + live sibling check)
+        # Always-on 128/128 profile_sha256() parity vs vendored Moissanite-Labs/silisense fixture (0 skips in CI!)
         cases = [
             (b, bt, mbs, cd, rl)
             for b in ("auto", "cuda_sm86", "triton", "torch_cpu")
@@ -228,6 +228,16 @@ class TestTelemetryCayleyAndVarDepth(unittest.TestCase):
         ).hexdigest()
         self.assertEqual(grid_digest, "cd9f310972496e171bacee072ccbbe36113c708940af279079c257625695516d")
 
+        fixture_path = REPO_ROOT / "tests" / "fixtures" / "silisense_128_profile_digests.json"
+        self.assertTrue(fixture_path.is_file(), f"Missing vendored fixture {fixture_path}")
+        fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+        self.assertEqual(fixture["schema"], "holosphere.silisense_128_profile_digests.v1")
+        self.assertEqual(fixture["count"], 128)
+        self.assertEqual(fixture["digests"], local_hashes)
+        agg_sha = hashlib.sha256(json.dumps(local_hashes, separators=(",", ":")).encode("ascii")).hexdigest()
+        self.assertEqual(fixture["aggregate_sha256"], agg_sha)
+
+        # Optional live cross-repo parity check when sibling Moissanite-Labs/silisense is also checked out locally
         silisense_root = REPO_ROOT.parent / "silisense"
         if silisense_root.is_dir():
             sili_probe = (
