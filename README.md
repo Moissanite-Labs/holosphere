@@ -1,13 +1,42 @@
 # HoloSphere (`Moissanite-Labs/holosphere`)
 
-**A Kernel-Isomorphic $SU(2) \cong S^3$ Hypersphere Transformer Unifying Bare-Metal Ampere `sm_86` Quaternion Kernels, Pure-`Init` Lean 4 Invariants, and Verified Natural-Systems Architecture Research (`S106–S114`).**
+**A Kernel-Isomorphic $SU(2) \cong S^3$ Hypersphere Transformer Unifying Bare-Metal Ampere `sm_86` Quaternion Kernels, Pure-`Init` Lean 4 Invariants, and the [`ahrazzle/SiliSphere`](https://huggingface.co/ahrazzle/SiliSphere) (`HoloSphere-V5 15M`) Flagship Release.**
+
+- **Flagship Hugging Face Model (`SiliSphere` / `HoloSphere-V5 15M`, Apache-2.0):** [`ahrazzle/SiliSphere`](https://huggingface.co/ahrazzle/SiliSphere) · [**`SiliQuant Flagships`**](https://huggingface.co/collections/ahrazzle/siliquant-flagships-6b09fd348ec8b911eb469008)
+- **Prior V3 / V4 Hugging Face Releases:** [`ahrazzle/holosphere-v3-unified-sm86-15m`](https://huggingface.co/ahrazzle/holosphere-v3-unified-sm86-15m) · [`ahrazzle/holosphere-v2-cayleysu2-15m`](https://huggingface.co/ahrazzle/holosphere-v2-cayleysu2-15m)
+- **Interactive Explorer:** [**HoloSphere: Frontier Geometric Inference**](https://moissanite-labs.github.io/holosphere/)
 
 > **Founding Thesis ([`docs/MANIFESTO.md`](docs/MANIFESTO.md)) — Ending the False Dualism Between Architecture and Kernel:**  
-> One unit quaternion $q = (w, x, y, z) \in SU(2) \cong S^3$ **is** one 128-bit `float4` GPU register quad (`LDG.E.128`). Instead of bolting geometric layers onto eager PyTorch graphs (which paid a `3.913×` HBM round-trip slowdown in `Track S107 H7b`), **HoloSphere** fuses the kernel and the transformer into **one silicon-isomorphic mathematical entity** — lowering every layer onto zero-spill `float4` warp-shuffle primitives with machine-checked pure-`Init` `Lean 4.36.0` proofs (`lean/`), `Moissanite-Labs/silikernels` export compatibility, and full 3-mode isolated CPU parity.
+> One unit quaternion $q = (w, x, y, z) \in SU(2) \cong S^3$ **is** one 128-bit `float4` GPU register quad (`LDG.E.128`). Instead of bolting geometric layers onto eager PyTorch graphs, **HoloSphere** fuses the kernel and the transformer into **one silicon-isomorphic mathematical entity** — lowering every layer onto zero-spill `float4` warp-shuffle primitives with machine-checked pure-`Init` `Lean 4.36.0` proofs (`lean/`), `Moissanite-Labs/silikernels` export compatibility, and full 3-mode isolated CPU parity.
 
-> **Interactive Explorer — [HoloSphere: Frontier Geometric Inference](https://moissanite-labs.github.io/holosphere/)**
->
-> A live HoloScript studio with real-time $SU(2) \cong S^3$ manifold rendering, Chunk-32 warp scans, Lean 4 checks, and a repository atlas.
+---
+
+## Flagship Release: SiliSphere (`HoloSphere-V5 15M`) Bare-Metal `sm_86` Engine (`cuda/v5_silisphere/`)
+
+1. **Zero-HBM-Vocab Architecture & `14/14` `<= 40`-Register `sm_86` Kernels:**
+   - **Zero-Alias Input (`H_2 x (H_256 x bent4)`):** Generates `260` pairwise orthogonal unit basis vectors in $\mathbb{R}^{512}$ on the fly (`0 B` stored input embedding table, `0/4` special-token collisions across `BOS=256..UNK=259`, `max_offdiag_dot = 0`, strict `BOS=256` & bounds enforcement across all batch rows `0 <= b < B`), followed by `CausalDepthwiseByteConv(k=4)` normalized onto $S^{511}$.
+   - **6 `UnifiedCellOp` Layers (`D=512, H=16, L=6, d_ff=800`):** Exact `Cayley-SU(2)` ($S^3$, `norm_drift = 1.172e-7`) + `FP32` `32x32` `S_fast` delta-rule state + `8`-slot `V_ring` (`t0=0, t1=0` causal lookahead constraint, `23`-bit Gumbel argmax) + `SwiGLU` FFN + per-layer **`256 B` hoisted `8x8` Woodbury `r=4` Cayley adapter** (`norm_drift = 1.709e-8`) + optional final-block `LoopCD-Hidden` with Goodfire RMS outlier guard (`thresh = 8.0`, calibrated to `K=1, omega = 0.0`).
+   - **Full-512 `Monarch-3` CTA-SMEM Head (`0 B` dense `512x256` HBM projection):** `16x32 -> 16x16 -> 16x16` butterfly (`33,280 B` FP16 head factors streamed from HBM to SMEM) fused with `FWHT_256 x bent4` and `256` FP16 byte biases in CTA shared memory (`22,528 B` SMEM).
+   - **Compiled `sm_86` SASS Hygiene:** All **`14/14`** CUDA kernels across `silisphere_v5_bench`, `silisphere_v5_kernels_sm86.o`, and `libsilisphere_v5.so` compile under `nvcc 13.4.92 --Werror all-warnings` at **`<= 40` registers** (`<= 48` cap), **`0 B` stack**, **`0 B` spill**, and **`0` `LDL`/`STL`** SASS instructions, with `0`-ULP `tree_reduce_128_sm86` and `0 B` coarse `cudaMemGetInfo` delta across `1,000` CUDA Graph decode steps (pre-allocated arena post-instantiation).
+2. **Trained Held-Out Language Modeling & Disjoint Calibration (`holosphere-v3-flagship-corpus`, `19.66M` tokens, `overlap = 0`):**
+   - **SiliSphere V5 (`Block-H4`, `54` `A_16` layers, `936,960` blocks, `0` syndrome errors):** Selected **`Block-H4`** (`cal_bpb = 2.2554`) over **`Sloane Had.16.3`** (`17.52 dB` SQNR, `cal_bpb = 2.2621`) strictly on a disjoint calibration slice; single blind held-out `T = 8,192` scoring yields **`2.7350 BPB`** (`NLL = 1.8958`, `PPL = 6.658`), strictly beating the immutable **`HoloSphere-V4 15M`** baseline (**`2.7412 BPB`**, `NLL = 1.9001`, `PPL = 6.686`) on the identical split.
+   - **Full-Tile 64-bit `Hamming(72, 64)` SECDED + On-Device `IRIS` + Exact Parity:** Enforces SECDED72 across all `(bt, b0)` tiles (`3/3` non-LSB `B=1` SEC `0.0` diff, `4/4` non-zero-tile `B=16` SEC `0.0` diff, `1/1` ECC-bit heal, `3/3` 2-bit DED fail-closed zero-logits + bit-exact rollback, `1/1` on-device `Murmur3-fmix32` (`sum, xor`) `IRIS` trap `0xdfaf7365` with IEEE CRC-32 `.slhs` header/payload `0x9c1b7a3f`/`0x7c9575a9`, `1/1` `b>0` BOS/OOB trap); `.slhs` vs PyTorch logit parity **`2.084e-4`** (`32/32` `B=1 K=1`), **`1.746e-4`** (`32/32` `B=1 K=2` probe `omega=0.15`, non-vacuous delta `2.110`), and **`2.632e-4`** (`256/256` `B=16 K=1`).
+
+### Measured RTX 3080 (`sm_86`) SiliSphere V5 Throughput & Energy Profile
+
+Measured live on an `NVIDIA GeForce RTX 3080 Laptop GPU (8,192 MiB, sm_86)` with `12`-block `A/B/B/A` interleaved trials and `100 Hz` NVML trapezoidal power integration (`provenance_tag = UNCONTROLLED_LAPTOP_NOT_CLAIMED`).
+
+| Arm / Configuration | Latency (`ms`) | Throughput (`tok/s`) | Avg Power (`W`) | Energy / Token (`J/tok`) | Efficiency (`tok/J`) | Run Energy (`Wh`) | NVML Hz (`Samples`) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **`B=1`, `K=1`, `wb=0` (Woodbury off)** | `0.2633` | `3,798.01` | `58.06` | `0.01529` | `65.41` | `0.02581` | `100.0 Hz (160)` |
+| **`B=1`, `K=1`, `wb=1` (Full SECDED + Woodbury)** | **`0.2718`** | **`3,678.63`** | **`57.87`** | **`0.01593`** | **`62.77`** | **`0.02605`** | **`100.0 Hz (162)`** |
+| **`B=1`, `K=2` (`LoopCD-Hidden`, probe `omega=0.15`)** | `0.3110` | `3,215.02` | `57.25` | `0.01781` | `56.17` | `0.02545` | `100.0 Hz (160)` |
+| **`B=16`, `K=1`, `wb=1` (`3.92x` vs `B=1`)** | **`1.1097`** | **`14,418.36`** | **`59.71`** | **`0.00414`** | **`241.47`** | **`0.02654`** | **`100.0 Hz (160)`** |
+
+> [!NOTE]
+> Energy readings are not guaranteed to be consistent due to uncontrollable variables (thermal state, ambient temperature, fan curve, and dynamic power limits).
+
+* **Honest Scope & Gate Disclosure (`receipts/v5_silisphere/silisphere_v5_verdict.json`):** Under full-tile 64-bit SECDED verification across all `(bt, b0)` tiles and `12`-block `A/B/B/A` interleaved trials, measured Woodbury latency overhead is **`3.245%`** (`3.238% +/- 0.033%` paired, `0.2718 ms` vs `0.2633 ms` baseline) exceeding the preregistered `<= 3.0%` target, and `B=16` speedup is **`3.919x`** below the `>= 4.0x` batch-scaling target (`status = FAIL_GATE_WOODBURY_AND_B16_SPEEDUP`, while quality, `14/14 <= 40`-reg SASS, parity, full-tile SECDED+IRIS+rollback, and `B=1` throughput/energy floors all pass); zero-backprop ES polish improved calibration NLL (`1.51102 -> 1.51097`, `es_kept = true`); `LoopCD-Hidden` calibration kept `omega = 0.0` (`K=1` baseline), as the `K=2` probe increased held-out `T=512` BPB (`3.0507` vs `K=1` `2.9407`).
 
 ---
 
@@ -83,6 +112,7 @@ HoloSphere retains **only** mechanisms that survived preregistered RTX 3080 expe
 
 ## Repository Layout
 
+- **`cuda/v5_silisphere/` & `receipts/v5_silisphere/`** — Flagship **SiliSphere (`HoloSphere-V5 15M`)** bare-metal `sm_86` engine (`14/14` `<= 40`-register `0 B`-spill kernels), standalone PyTorch/SLHS modeling & E2E inference (`modeling_silisphere_v5.py`, `run_e2e_inference.py`, `train_and_verify_silisphere_v5.py`), pure-stdlib / pure-$\mathbb{Q}$ fail-closed verifier (`verify_silisphere_v5.py`), C++20 reference selftest, and live RTX 3080 receipts matching [`ahrazzle/SiliSphere`](https://huggingface.co/ahrazzle/SiliSphere).
 - **`holosphere/geometry/`** — Exact $SU(2) \cong S^3$ quaternion algebra (`su2.py`, incl. SFU-free pure-rational `cayley_su2`), Hopf fibration / `H6c` residual / `acute_cone` & rational `cayley_acute` Safe-Hopf clocks / $S^3$ width schedules (`hopf.py`), Beltrami `[C,K]=0` 2×2 Cayley blocks with exact closed-form reverse-mode adjoint (`beltrami.py`), $SO(k)$-equivariant Poloidal Bingham (`bingham.py`), and Darboux dark-mode diagnostics (`darboux.py`).
 - **`holosphere/telemetry.py`** — Pure-stdlib one-way `SiliSense -> HoloSphere` step-boundary telemetry & tuning contract (`HoloSphereStepTelemetry`, `HoloSphereTuningProfile`; zero `torch`, zero sensor I/O, `128/128` `profile_sha256()` parity with [`Moissanite-Labs/silisense`](https://github.com/Moissanite-Labs/silisense)).
 - **`holosphere/chunk32_ops.py` & `include/razor_abi_4byte_sys.h`** — `C=32` `O(T/32)`-VRAM closed-form Woodbury PyTorch custom ops (`holosphere_s117::chunk32_fwd`/`chunk32_bwd`, `register_fake`/`register_autograd`, `torch.compile(fullgraph=True)` clean, pure-stdlib fallback), `H_256 × bent4` byte injection, `23`-bit Gumbel, `ptxas_s117_zero_spill_receipt.json` & `ptxas_v3_frontier_zero_spill_receipt.json` verifiers, and cacheline-aligned `64 B` `.sys` Razor ABI (`sizeof=64, alignof=64`, `16 B` `HoloSpherePiRollback16`; honest `0/48 -> 48/48` upper-bit closure via folded `bit1^bit2^bit3` & rotated bit-plane `b = epoch & 3`).
@@ -117,6 +147,11 @@ make lean-verify
 make cuda-verify-ptxas
 # Compile all 40/40 core/S117/V3 sm_86 kernels offline via local nvcc (0 B spills enforced)
 make cuda-build-all
+
+# Verify SiliSphere (HoloSphere-V5 15M) C++20 reference, pure-Q gates & 3x -I CPU parity
+make test-v5
+# Compile all 14/14 V5 sm_86 kernels (.o/.so/bench) via local nvcc & verify <=40 regs, 0 spill, 0 LDL/STL
+make cuda-audit-sass-v5
 ```
 
 ```python

@@ -1,0 +1,129 @@
+{
+  "schema": "silisphere.v5.ptxas_zero_spill.v1",
+  "energy_power_status": "UNCONTROLLED_LAPTOP_NOT_CLAIMED",
+  "arch": "sm_86",
+  "nvcc_version": "13.4.92",
+  "compile_flags": "-O3 -std=c++20 -arch=sm_86 --Werror all-warnings -Xcompiler -Wall,-Wextra,-Werror -Xptxas -v",
+  "source_sha256": {
+    "silisphere_v5_arena.hpp": "266d91c2d23544cc5c67aba8dcaf678ce9df9935942b5c98372d26594a0e79ce",
+    "silisphere_v5_kernels_sm86.cu": "4b121ec2239656bcdd4d031bba382918ee5dafc444e413f777c85f3242ddee57",
+    "silisphere_v5_bench_sm86.cu": "1fa626afb82058d66d1a80b10031eb3483d00080f1964a4316acb87af765d01f"
+  },
+  "bench_kernels": 14,
+  "bench_max_reg": 40,
+  "bench_max_stack": 0,
+  "bench_max_local": 0,
+  "bench_ldl_stl": 0,
+  "obj_kernels": 14,
+  "obj_max_reg": 40,
+  "obj_max_stack": 0,
+  "obj_max_local": 0,
+  "obj_ldl_stl": 0,
+  "so_kernels": 14,
+  "so_max_reg": 40,
+  "so_max_stack": 0,
+  "so_max_local": 0,
+  "so_ldl_stl": 0,
+  "max_regs_gate": 48,
+  "zero_spill_verified": true,
+  "kernels": {
+    "_ZN13silisphere_v523monarch3_fwht_head_sm86EPKfPK5uint4S4_S4_PK6__halfPKNS_23HoloSphereRazorCanary64EPfi": {
+      "regs": 35,
+      "smem_bytes": 22528,
+      "stack_bytes": 0,
+      "local_bytes": 0,
+      "ldl_stl": 0
+    },
+    "_ZN13silisphere_v524loopcd_hidden_guard_sm86EPKfS1_Pfffi": {
+      "regs": 24,
+      "smem_bytes": 16,
+      "stack_bytes": 0,
+      "local_bytes": 0,
+      "ldl_stl": 0
+    },
+    "_ZN13silisphere_v520sphere_resid_wb_sm86EPKfS1_S1_PK5uint4S4_Pffiii": {
+      "regs": 40,
+      "smem_bytes": 176,
+      "stack_bytes": 0,
+      "local_bytes": 0,
+      "ldl_stl": 0
+    },
+    "_ZN13silisphere_v522cayley_sfast_step_sm86EPKfS1_S1_S1_PfP6float4S2_i": {
+      "regs": 40,
+      "smem_bytes": 640,
+      "stack_bytes": 0,
+      "local_bytes": 0,
+      "ldl_stl": 0
+    },
+    "_ZN13silisphere_v514vring_mix_sm86EPKfS1_S1_S1_Pfi": {
+      "regs": 19,
+      "smem_bytes": 64,
+      "stack_bytes": 0,
+      "local_bytes": 0,
+      "ldl_stl": 0
+    },
+    "_ZN13silisphere_v515vring_step_sm86EPKfS1_S1_S1_PfS2_S2_S2_PKii": {
+      "regs": 32,
+      "smem_bytes": 0,
+      "stack_bytes": 0,
+      "local_bytes": 0,
+      "ldl_stl": 0
+    },
+    "_ZN13silisphere_v521swiglu_act_batch_sm86EPKfS1_Pfi": {
+      "regs": 17,
+      "smem_bytes": 0,
+      "stack_bytes": 0,
+      "local_bytes": 0,
+      "ldl_stl": 0
+    },
+    "_ZN13silisphere_v528a16_gemv_batch_secded72_sm86EPKiS1_PKfPK5uint4PKjPfPNS_23HoloSphereRazorCanary64Eiii": {
+      "regs": 40,
+      "smem_bytes": 13600,
+      "stack_bytes": 0,
+      "local_bytes": 0,
+      "ldl_stl": 0
+    },
+    "_ZN13silisphere_v527a16_swiglu_b1_secded72_sm86EPKfPK5uint4PKjS4_S6_PfPNS_23HoloSphereRazorCanary64Eiii": {
+      "regs": 40,
+      "smem_bytes": 5156,
+      "stack_bytes": 0,
+      "local_bytes": 0,
+      "ldl_stl": 0
+    },
+    "_ZN13silisphere_v524a16_qkc_b1_secded72_sm86EPKfPK5uint4PKjPfiS4_S6_S7_iS4_S6_S7_iPNS_23HoloSphereRazorCanary64Eii": {
+      "regs": 40,
+      "smem_bytes": 5156,
+      "stack_bytes": 0,
+      "local_bytes": 0,
+      "ldl_stl": 0
+    },
+    "_ZN13silisphere_v525a16_gemv_b1_secded72_sm86EPKfPK5uint4PKjPfPNS_23HoloSphereRazorCanary64Eiii": {
+      "regs": 40,
+      "smem_bytes": 5156,
+      "stack_bytes": 0,
+      "local_bytes": 0,
+      "ldl_stl": 0
+    },
+    "_ZN13silisphere_v524prequant_hrot_batch_sm86EPKfPiS2_Pfiii": {
+      "regs": 40,
+      "smem_bytes": 5156,
+      "stack_bytes": 0,
+      "local_bytes": 0,
+      "ldl_stl": 0
+    },
+    "_ZN13silisphere_v521inject_byteconv4_sm86EPKiPKfPfPiS4_PNS_23HoloSphereRazorCanary64EPKjS9_S9_S9_PKNS_11IrisSegDescEijiii": {
+      "regs": 37,
+      "smem_bytes": 192,
+      "stack_bytes": 0,
+      "local_bytes": 0,
+      "ldl_stl": 0
+    },
+    "_ZN13silisphere_v522tree_reduce_probe_sm86EPKfPf": {
+      "regs": 13,
+      "smem_bytes": 16,
+      "stack_bytes": 0,
+      "local_bytes": 0,
+      "ldl_stl": 0
+    }
+  }
+}

@@ -1,0 +1,186 @@
+{
+  "schema": "silisphere.v5.verdict.v1",
+  "model": "SiliSphere (HoloSphere-V5 15M)",
+  "spec_sha256": "c326f5cc9941f1fa91aeb7e30b9b40e142339b24111ecdc5e450ba81923e66ee",
+  "provenance_tag": "UNCONTROLLED_LAPTOP_NOT_CLAIMED",
+  "energy_disclaimer": "Energy readings are not guaranteed to be consistent due to uncontrollable variables (thermal state, ambient temperature, fan curve, and dynamic power limits).",
+  "gates": {
+    "g1_build_sass": true,
+    "g2_quality_ortho_ablation": true,
+    "g3_parity_secded_iris_woodbury": false,
+    "g4_nvml_perf_energy": false,
+    "overall_pass": false,
+    "status": "FAIL_GATE_WOODBURY_AND_B16_SPEEDUP"
+  },
+  "metrics": {
+    "spec_sha256": "c326f5cc9941f1fa91aeb7e30b9b40e142339b24111ecdc5e450ba81923e66ee",
+    "sass_audit": {
+      "bench_kernels": 14,
+      "bench_max_reg": 40,
+      "bench_max_stack": 0,
+      "bench_max_local": 0,
+      "bench_ldl_stl": 0,
+      "so_kernels": 14,
+      "so_max_reg": 40,
+      "so_max_stack": 0,
+      "so_max_local": 0,
+      "so_ldl_stl": 0
+    },
+    "input_ortho": {
+      "unique_input_vectors": 260,
+      "input_aliases": 0,
+      "max_offdiag_dot": 0
+    },
+    "quality_and_quant": {
+      "d_model": 512,
+      "n_heads": 16,
+      "n_layers": 6,
+      "d_ff": 800,
+      "source_checkpoint_mode": "reused_staged_safetensors_a16_block_h4",
+      "source_safetensors_sha256": "d17227a1b341a7a83fd862b3b1892f2d074ade58343f842061a1b1b8defee30f",
+      "strict_corpus_doc_overlap_count": 0,
+      "split_disjoint_verified": true,
+      "train_slice_bytes": 18336511,
+      "cal_slice_bytes": 65536,
+      "eval_used_bytes": 131072,
+      "train_steps": 600,
+      "train_tokens": 19660800,
+      "train_wall_s": 0.0,
+      "v4_t8192_nll": 1.900051474571228,
+      "v4_t8192_bpb": 2.7411948397976733,
+      "v4_t8192_ppl": 6.686238604686692,
+      "v5_bf16_t8192_nll": null,
+      "v5_bf16_t8192_bpb": null,
+      "v5_bf16_t8192_ppl": null,
+      "block_h4_avg_sqnr_db": null,
+      "cal_block_h4_nll": 1.5633574724197388,
+      "cal_block_h4_bpb": 2.2554480725966615,
+      "sloane_had16_avg_sqnr_db": 17.521075485414887,
+      "cal_sloane_had16_nll": 1.5679525136947632,
+      "cal_sloane_had16_bpb": 2.2620773158568195,
+      "selected_had_mode": 0,
+      "selected_had_name": "Block-H4",
+      "syndrome_errors": 0,
+      "final_v5_t8192_nll": 1.89578777551651,
+      "final_v5_t8192_bpb": 2.7350436223155885,
+      "final_v5_t8192_ppl": 6.657791184183989,
+      "es_polish": {
+        "cal_chunks": 8,
+        "before_cal_nll": 1.5110223293304443,
+        "after_cal_nll": 1.5109676122665405,
+        "es_kept": true
+      },
+      "loopcd_calibration": {
+        "best_omega": 0.0,
+        "loopcd_k_selected": 1,
+        "cal_k1_nll": 1.5109676122665405,
+        "cal_selected_nll": 1.5109676122665405,
+        "eval_k1_t512_bpb": 2.940706796579754,
+        "eval_k2_t512_bpb": 3.050670396753961
+      }
+    },
+    "parity_and_safety": {
+      "b1_k1": {
+        "max_abs_err": 0.00020837783813476562,
+        "top1_match_str": "32/32"
+      },
+      "b1_k2_loopcd": {
+        "max_abs_err": 0.00017464160919189453,
+        "top1_match_str": "32/32",
+        "max_delta_vs_k1": 2.1102867126464844,
+        "probe_omega": 0.15
+      },
+      "wb_toggled_max_delta": 0.3701505661010742,
+      "bos_contract_rejected_non256": true,
+      "bos_oob_batch_rejected": true,
+      "b16_k1": {
+        "max_abs_err": 0.000263214111328125,
+        "top1_match_str": "256/256"
+      }
+    },
+    "sm86_bench": {
+      "tree_reduce_max_diff": 0.0,
+      "dynamic_alloc_1k_bytes": 0,
+      "cayley_su2_norm_drift_max": 1.1716e-07,
+      "woodbury_norm_drift_max": 1.708644e-08,
+      "woodbury_overhead_pct": 3.245016,
+      "woodbury_paired_overhead_pct": 3.238194,
+      "woodbury_paired_std_pct": 0.033425,
+      "secded72_sec_pass": 3,
+      "secded72_sec_total": 3,
+      "secded72_sec_max_diff": 0.0,
+      "secded72_b16_sec_pass": 4,
+      "secded72_b16_sec_total": 4,
+      "secded72_b16_sec_max_diff": 0.0,
+      "secded72_ecc_pass": 1,
+      "secded72_ded_pass": 3,
+      "secded72_ded_total": 3,
+      "ded_zero_logits_and_rollback_verified": true,
+      "iris_trap_pass": 1,
+      "bos_oob_batch_trap_pass": 1,
+      "had_mode": 0,
+      "b16_speedup_vs_b1": 3.919488,
+      "arms": {
+        "b1_k1_wb0": {
+          "med_ms": 0.263296,
+          "std_ms": 8.1e-05,
+          "iqr_ms": 0.000128,
+          "toks": 3798.006689,
+          "nvml_avg_power_w": 58.057954,
+          "energy_j_per_tok": 0.015287,
+          "energy_tok_per_j": 65.414928,
+          "energy_wh_run": 0.02581,
+          "peak_temp_c": 68.0,
+          "nvml_hz": 99.97649,
+          "nvml_samples": 160
+        },
+        "b1_k1_wb1": {
+          "med_ms": 0.27184,
+          "std_ms": 7.7e-05,
+          "iqr_ms": 0.000128,
+          "toks": 3678.634408,
+          "nvml_avg_power_w": 57.866699,
+          "energy_j_per_tok": 0.01593,
+          "energy_tok_per_j": 62.773896,
+          "energy_wh_run": 0.026046,
+          "peak_temp_c": 67.0,
+          "nvml_hz": 99.977563,
+          "nvml_samples": 162
+        },
+        "b1_k2_loopcd": {
+          "med_ms": 0.31104,
+          "std_ms": 7.3e-05,
+          "iqr_ms": 0.000128,
+          "toks": 3215.020534,
+          "nvml_avg_power_w": 57.246808,
+          "energy_j_per_tok": 0.017805,
+          "energy_tok_per_j": 56.165472,
+          "energy_wh_run": 0.025446,
+          "peak_temp_c": 68.0,
+          "nvml_hz": 99.989706,
+          "nvml_samples": 160
+        },
+        "b16_k1_wb1": {
+          "med_ms": 1.109696,
+          "std_ms": 0.003127,
+          "iqr_ms": 0.003392,
+          "toks": 14418.36283,
+          "nvml_avg_power_w": 59.712849,
+          "energy_j_per_tok": 0.004141,
+          "energy_tok_per_j": 241.465136,
+          "energy_wh_run": 0.026542,
+          "peak_temp_c": 69.0,
+          "nvml_hz": 99.990092,
+          "nvml_samples": 160
+        }
+      }
+    },
+    "staging": {
+      "slhs_bytes": 9942656,
+      "slhs_sha256": "5e59786b83e814909368198a366fc071b36c9887b06b35a12b20ac91abf61b3a",
+      "safetensors_bytes": 9020624,
+      "safetensors_sha256": "a951e07b5c33c66d8ff37f738c2c3c028d541d0c8c44f5d080f998f4c04a0da3",
+      "sha256sums_count": 10
+    }
+  }
+}
