@@ -24,6 +24,12 @@ jobs:
           python3 -m pip install --upgrade pip "setuptools>=77" numpy
           python3 -m pip install --index-url https://download.pytorch.org/whl/cpu torch
           python3 -m pip install --no-build-isolation --no-deps -e .
+      - name: Verify C11 & C++17 Razor 64 B .sys ABI host conformance
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -pedantic holosphere/kernels/csrc/razor_abi_host_verify.c -o "${RUNNER_TEMP}/razor_c11_verify"
+          "${RUNNER_TEMP}/razor_c11_verify"
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic holosphere/kernels/csrc/razor_abi_host_verify.c -o "${RUNNER_TEMP}/razor_cpp17_verify"
+          "${RUNNER_TEMP}/razor_cpp17_verify"
       - name: Run 3-mode isolated -I test parity (0 bare asserts, 0 leaks, 128/128 vendored digests)
         env:
           CUDA_VISIBLE_DEVICES: ""
