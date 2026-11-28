@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Pure-CPU Unit, C++20 Reference, R4 3-Mode -I Parity, & Negative-Control Suite for SiliSphere (HoloSphere-V5 15M)."""
+from __future__ import annotations
+
+import copy
+from fractions import Fraction
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from typing import Any, Dict
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+V5_DIR = REPO_ROOT / "cuda" / "v5_silisphere"
+RECEIPTS_DIR = REPO_ROOT / "receipts" / "v5_silisphere"
+
+if str(V5_DIR) not in sys.path:
+    sys.path.insert(0, str(V5_DIR))
+
+import verify_silisphere_v5 as v5_ver  # noqa: E402
+
+
+def _load_harness() -> Any:
+    hp = V5_DIR / "train_and_verify_silisphere_v5.py"
+    spec = importlib.util.spec_from_file_location("train_and_verify_silisphere_v5", str(hp))
+    if spec is None or spec.loader is None:
+        raise RuntimeError("Cannot load train_and_verify_silisphere_v5.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class TestSiliSphereV5CPU(unittest.TestCase):
+    def test_01_pure_q_ortho_and_monarch3(self) -> None:
+        res = v5_ver.verify_v5_orthogonality_and_monarch3()
+        self.assertTrue(res["h4_orth"])
+        self.assertTrue(res["sloane_had16_orth"])
+        self.assertEqual(res["unique_input_vectors"], 260)
+        self.assertEqual(res["monarch3_paths"], 16)
+
+    def test_02_receipts_and_source_bindings_pass(self) -> None:
+        res = v5_ver.run_all_checks(REPO_ROOT)
+        self.assertTrue(res["passed"])
+        self.assertEqual(res["ptxas"]["kernels_verified"], 14)
+        self.assertEqual(res["ptxas"]["max_reg"], 40)
+        self.assertEqual(res["ptxas"]["src_pins_verified"], 3)
+        gates = res["verdict_check"]["gates"]
+        self.assertTrue(gates["g1_build_sass"])
+        self.assertTrue(gates["g2_quality_ortho_ablation"])
+        self.assertFalse(gates["g3_parity_secded_iris_woodbury"])
+        self.assertTrue(gates["g4_nvml_perf_energy"])
+        self.assertEqual(gates["status"], "FAIL_GATE_WOODBURY_OVERHEAD")
+
+    def test_03_cpp20_arena_reference_selftest(self) -> None:
+        gxx = shutil.which("g++")
+        self.assertIsNotNone(gxx, "g++ required for C++20 arena selftest")
+        with tempfile.TemporaryDirectory(prefix="holosphere_v5_cpptest_") as td:
+            out_bin = Path(td) / "silisphere_v5_cpu_test"
+            cmd = [
+                gxx,
+                "-O3",
+                "-std=c++20",
+                "-Wall",
+                "-Wextra",
+                "-Werror",
+                f"-I{V5_DIR}",
+                str(V5_DIR / "silisphere_v5_cpu_selftest.cpp"),
+                "-o",
+                str(out_bin),
+            ]
+            c_res = subprocess.run(cmd, capture_output=True, text=True, check=False)
+            self.assertEqual(c_res.returncode, 0, c_res.stderr)
+            env = dict(os.environ)
+            env["CUDA_VISIBLE_DEVICES"] = ""
+            r_res = subprocess.run([str(out_bin)], capture_output=True, text=True, env=env, check=False)
+            self.assertEqual(r_res.returncode, 0, r_res.stderr)
+            self.assertIn("CPU_SELFTEST_PASS", r_res.stdout)
+            self.assertIn("secded72_bits=64+8", r_res.stdout)
+            self.assertIn("iris_watchdog=OK", r_res.stdout)
+
+    def test_04_harness_ast_mock_and_negative_controls(self) -> None:
+        mod = _load_harness()
+        ast_res = mod.run_ast_scope_audit(sorted(V5_DIR.glob("*.py")))
+        self.assertGreaterEqual(ast_res["files_checked"], 4)
+        dry_res = mod.run_mock_verdict_dryrun()
+        self.assertTrue(dry_res["mock_overall"])
+
+        spec = json.loads((RECEIPTS_DIR / "silisphere_v5_spec.json").read_text(encoding="utf-8"))
+        verdict = json.loads((RECEIPTS_DIR / "silisphere_v5_verdict.json").read_text(encoding="utf-8"))
+
+        # Negative control 1: reg > 48 must fail g1_build_sass
+        bad_raw = copy.deepcopy(verdict["metrics"])
+        bad_raw["sass_audit"]["bench_max_reg"] = 49
+        g_reg = mod.evaluate_gates_from_raw(spec, bad_raw)
+        self.assertFalse(g_reg["g1_build_sass"])
+        self.assertFalse(g_reg["overall_pass"])
+
+        # Negative control 2: ptxas tampering must raise SiliSphereV5VerifyError
+        ptxas = v5_ver.load_json_pure_q(REPO_ROOT, "receipts/v5_silisphere/ptxas_zero_spill_receipt.json")
+        bad_ptx = copy.deepcopy(ptxas)
+        bad_ptx["so_max_local"] = 16
+        with self.assertRaises(v5_ver.SiliSphereV5VerifyError) as ctx:
+            v5_ver.verify_ptxas_receipt(REPO_ROOT, bad_ptx)
+        self.assertEqual(ctx.exception.code, "PTXAS_LOCAL")
+
+        # Negative control 3: removing uncontrolled disclaimer must fail
+        hf_rcpt = v5_ver.load_json_pure_q(REPO_ROOT, "receipts/v5_silisphere/silisphere_verification_receipt.json")
+        verdict_q = v5_ver.load_json_pure_q(REPO_ROOT, "receipts/v5_silisphere/silisphere_v5_verdict.json")
+        spec_q = v5_ver.load_json_pure_q(REPO_ROOT, "receipts/v5_silisphere/silisphere_v5_spec.json")
+        bad_verdict = copy.deepcopy(verdict_q)
+        bad_verdict["provenance_tag"] = "CLAIMED"
+        with self.assertRaises(v5_ver.SiliSphereV5VerifyError) as ctx2:
+            v5_ver.verify_verdict_and_hf_receipt(REPO_ROOT, spec_q, bad_verdict, hf_rcpt)
+        self.assertEqual(ctx2.exception.code, "VERDICT_BAD_POLICY")
+
+        # Negative control 4: pure-Q rational check flips g3 to True if overhead <= 3.0%
+        good_q_metrics = copy.deepcopy(verdict_q["metrics"])
+        good_q_metrics["sm86_bench"]["woodbury_overhead_pct"] = Fraction(25, 10)
+        g_ok = v5_ver.rederive_gates_pure_q(spec_q, good_q_metrics)
+        self.assertTrue(g_ok["g3_parity_secded_iris_woodbury"])
+        self.assertTrue(g_ok["overall_pass"])
+
+    def test_05_3mode_isolated_parity_verify_and_harness(self) -> None:
+        env = dict(os.environ)
+        env["CUDA_VISIBLE_DEVICES"] = ""
+        env["PYTHONDONTWRITEBYTECODE"] = "1"
+        flags_list = (["-I", "-B"], ["-I", "-O", "-B"], ["-I", "-B", "-W", "error"])
+        for script_args in (
+            [str(V5_DIR / "verify_silisphere_v5.py"), "--check", "--json"],
+            [str(V5_DIR / "train_and_verify_silisphere_v5.py"), "--ast-mock-dryrun"],
+            [str(V5_DIR / "train_and_verify_silisphere_v5.py"), "--check", "--allow-fail-gate"],
+        ):
+            digests = []
+            for flags in flags_list:
+                proc = subprocess.run(
+                    [sys.executable, *flags, *script_args],
+                    capture_output=True,
+                    text=True,
+                    env=env,
+                    check=False,
+                )
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                digests.append(hashlib.sha256(proc.stdout.encode("utf-8")).hexdigest())
+            self.assertEqual(len(set(digests)), 1, f"Non-identical 3-mode output for {script_args}")
+
+    def test_06_makefile_cya_gap_03_and_zero_internal_ids(self) -> None:
+        mk_txt = (V5_DIR / "Makefile").read_text(encoding="utf-8")
+        # Ensure clean target never runs unguarded rm -rf $(VAR)
+        self.assertIsNone(re.search(r"rm\s+-[^\n]*\$\(", mk_txt))
+        readme_txt = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("https://huggingface.co/ahrazzle/SiliSphere", readme_txt)
+
+
+if __name__ == "__main__":
+    unittest.main()

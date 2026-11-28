@@ -2,7 +2,7 @@ PYTHON ?= python3
 NVCC ?= nvcc
 CUDA_ARCH ?= sm_86
 
-.PHONY: help test test-3mode bench-cpu lean-verify lean-test cuda-build cuda-build-all cuda-verify-ptxas cuda-verify-e2e audit-hygiene clean
+.PHONY: help test test-3mode bench-cpu lean-verify lean-test cuda-build cuda-build-all cuda-verify-ptxas cuda-verify-e2e verify-v5 test-v5 cuda-audit-sass-v5 audit-hygiene clean
 
 help:
 	@echo "HoloSphere targets:"
@@ -15,6 +15,9 @@ help:
 	@echo "  make cuda-build-all    Compile all 40/40 core/S117/V3 sm_86 kernels offline via local nvcc (0 B spills enforced)"
 	@echo "  make cuda-verify-ptxas Verify 13 pinned nvcc 13.4.92 ptxas receipts (S117 11/11 + V3 2/2) + 27-kernel SU(2) source SHA"
 	@echo "  make cuda-verify-e2e   Verify 16/16 zero-spill E2E engine ptxas + Zone-B live receipts & stdlib ABI"
+	@echo "  make verify-v5         Verify SiliSphere (HoloSphere-V5 15M) receipts, pure-Q gates & 3x -I parity"
+	@echo "  make test-v5           Run SiliSphere V5 C++20 reference & CPU unit suite"
+	@echo "  make cuda-audit-sass-v5 Compile all 14/14 V5 sm_86 kernels (.o/.so/bench) & audit <=48 regs, 0 spill, 0 LDL/STL"
 	@echo "  make audit-hygiene     Verify 0 bare asserts, 0 /home/ leaks, 0 weights, 0 __pycache__"
 	@echo "  make clean             Remove build artifacts and bytecode"
 
@@ -54,13 +57,28 @@ cuda-build:
 cuda-verify-e2e:
 	CUDA_VISIBLE_DEVICES="" PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -I -B holosphere/e2e_engine.py --verify-receipt --self-test --json
 
+verify-v5:
+	@set -e; \
+	for flags in "-I -B" "-I -O -B" "-I -B -W error"; do \
+		CUDA_VISIBLE_DEVICES="" PYTHONDONTWRITEBYTECODE=1 $(PYTHON) $$flags cuda/v5_silisphere/verify_silisphere_v5.py --check --json >/dev/null; \
+	done
+	CUDA_VISIBLE_DEVICES="" PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -I -B cuda/v5_silisphere/train_and_verify_silisphere_v5.py --ast-mock-dryrun
+	CUDA_VISIBLE_DEVICES="" PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -I -B cuda/v5_silisphere/train_and_verify_silisphere_v5.py --check --allow-fail-gate
+
+test-v5:
+	$(MAKE) -C cuda/v5_silisphere test-cpu verify-v5 clean
+	CUDA_VISIBLE_DEVICES="" PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -I -B tests/test_silisphere_v5_cpu.py -v
+
+cuda-audit-sass-v5:
+	$(MAKE) -C cuda/v5_silisphere audit-sass clean
+
 audit-hygiene:
 	CUDA_VISIBLE_DEVICES="" PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -I -B tests/test_repo_hygiene.py -v
 
 clean:
-	rm -rf build dist *.egg-info holosphere/kernels/csrc/*.so holosphere/kernels/csrc/*.o
-	find . -name "__pycache__" -type d -prune -exec rm -rf {} +
-	find . -name "*.pyc" -delete
+	$(MAKE) -C cuda/v5_silisphere clean
+	rm -f holosphere/kernels/csrc/libsu2_holonomy_sm86.so
+	CUDA_VISIBLE_DEVICES="" PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -I -B -c 'import pathlib, shutil; root = pathlib.Path("."); [shutil.rmtree(p) for p in root.rglob("__pycache__") if ".git" not in p.parts and p.is_dir()]; [p.unlink() for p in root.rglob("*.pyc") if ".git" not in p.parts and p.is_file()]; [shutil.rmtree(root / d) for d in ("build", "dist") if (root / d).is_dir() and not (root / d).is_symlink()]; [shutil.rmtree(p) for p in root.glob("*.egg-info") if p.is_dir() and not p.is_symlink()]'
 
 # Local offline nvcc compile of all 40/40 core/S117/V3 sm_86 kernels (27 + 11 + 2, 0 B spills enforced)
 cuda-build-all:

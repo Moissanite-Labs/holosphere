@@ -1,0 +1,57 @@
+{
+  "schema": "silisphere.v5.hf_release_receipt.v1",
+  "model_safetensors_sha256": "d17227a1b341a7a83fd862b3b1892f2d074ade58343f842061a1b1b8defee30f",
+  "model_safetensors_bytes": 9020624,
+  "slhs_sha256": "45a58183088995878a9e9e513bb088d369498fbcbb88dc899ed610edb403b4dc",
+  "slhs_bytes": 9942656,
+  "energy_power_status": "UNCONTROLLED_LAPTOP_NOT_CLAIMED",
+  "energy_disclaimer": "Energy readings are not guaranteed to be consistent due to uncontrollable variables (thermal state, ambient temperature, fan curve, and dynamic power limits).",
+  "held_out_t8192_bpb": 2.734853,
+  "v4_baseline_t8192_bpb": 2.741195,
+  "arms": {
+    "b1_k1_wb0": {
+      "med_ms": 0.260416,
+      "toks": 3840.009814,
+      "nvml_avg_power_w": 58.280566,
+      "energy_j_per_tok": 0.015177,
+      "energy_tok_per_j": 65.890543,
+      "energy_wh_run": 0.025906,
+      "peak_temp_c": 66.0,
+      "nvml_hz": 99.987322,
+      "nvml_samples": 160
+    },
+    "b1_k1_wb1": {
+      "med_ms": 0.268576,
+      "toks": 3723.340933,
+      "nvml_avg_power_w": 57.314229,
+      "energy_j_per_tok": 0.015395,
+      "energy_tok_per_j": 64.957952,
+      "energy_wh_run": 0.025478,
+      "peak_temp_c": 66.0,
+      "nvml_hz": 99.98026,
+      "nvml_samples": 160
+    },
+    "b1_k2_loopcd": {
+      "med_ms": 0.30784,
+      "toks": 3248.440648,
+      "nvml_avg_power_w": 56.894697,
+      "energy_j_per_tok": 0.017515,
+      "energy_tok_per_j": 57.093743,
+      "energy_wh_run": 0.02529,
+      "peak_temp_c": 66.0,
+      "nvml_hz": 99.987111,
+      "nvml_samples": 160
+    },
+    "b16_k1_wb1": {
+      "med_ms": 0.991918,
+      "toks": 16130.365169,
+      "nvml_avg_power_w": 58.938895,
+      "energy_j_per_tok": 0.003652,
+      "energy_tok_per_j": 273.802978,
+      "energy_wh_run": 0.026199,
+      "peak_temp_c": 67.0,
+      "nvml_hz": 99.985408,
+      "nvml_samples": 160
+    }
+  }
+}
