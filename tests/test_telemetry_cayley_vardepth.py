@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import ast
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -221,13 +222,18 @@ class TestTelemetryCayleyAndVarDepth(unittest.TestCase):
             ).profile_sha256()
             for b, bt, mbs, cd, rl in cases
         ]
+        self.assertEqual(len(set(local_hashes)), 64)
+        grid_digest = hashlib.sha256(
+            json.dumps(local_hashes, separators=(",", ":"), ensure_ascii=True).encode("ascii")
+        ).hexdigest()
+        self.assertEqual(grid_digest, "cd9f310972496e171bacee072ccbbe36113c708940af279079c257625695516d")
+
         fixture_path = REPO_ROOT / "tests" / "fixtures" / "silisense_128_profile_digests.json"
         self.assertTrue(fixture_path.is_file(), f"Missing vendored fixture {fixture_path}")
         fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
         self.assertEqual(fixture["schema"], "holosphere.silisense_128_profile_digests.v1")
         self.assertEqual(fixture["count"], 128)
         self.assertEqual(fixture["digests"], local_hashes)
-        import hashlib
         agg_sha = hashlib.sha256(json.dumps(local_hashes, separators=(",", ":")).encode("ascii")).hexdigest()
         self.assertEqual(fixture["aggregate_sha256"], agg_sha)
 
