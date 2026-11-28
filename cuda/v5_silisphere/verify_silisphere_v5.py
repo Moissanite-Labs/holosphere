@@ -36,7 +36,7 @@ _OPEN_NOFOLLOW_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
 _OPEN_DIR_NOFOLLOW_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_NONBLOCK
 
 EXPECTED_KERNELS: Dict[str, Tuple[int, int]] = {
-    "_ZN13silisphere_v523monarch3_fwht_head_sm86EPKfPK5uint4S4_S4_PK6__halfPfi": (35, 22528),
+    "_ZN13silisphere_v523monarch3_fwht_head_sm86EPKfPK5uint4S4_S4_PK6__halfPKNS_23HoloSphereRazorCanary64EPfi": (35, 22528),
     "_ZN13silisphere_v524loopcd_hidden_guard_sm86EPKfS1_Pfffi": (24, 16),
     "_ZN13silisphere_v520sphere_resid_wb_sm86EPKfS1_S1_PK5uint4S4_Pffiii": (40, 176),
     "_ZN13silisphere_v522cayley_sfast_step_sm86EPKfS1_S1_S1_PfP6float4S2_i": (40, 640),
@@ -48,7 +48,7 @@ EXPECTED_KERNELS: Dict[str, Tuple[int, int]] = {
     "_ZN13silisphere_v524a16_qkc_b1_secded72_sm86EPKfPK5uint4PKjPfiS4_S6_S7_iS4_S6_S7_iPNS_23HoloSphereRazorCanary64Eii": (40, 5156),
     "_ZN13silisphere_v525a16_gemv_b1_secded72_sm86EPKfPK5uint4PKjPfPNS_23HoloSphereRazorCanary64Eiii": (40, 5156),
     "_ZN13silisphere_v524prequant_hrot_batch_sm86EPKfPiS2_Pfiii": (40, 5156),
-    "_ZN13silisphere_v521inject_byteconv4_sm86EPKiPKfPfPiS4_PNS_23HoloSphereRazorCanary64Ejii": (24, 64),
+    "_ZN13silisphere_v521inject_byteconv4_sm86EPKiPKfPfPiS4_PNS_23HoloSphereRazorCanary64EPKjS9_S9_S9_PKNS_11IrisSegDescEijiii": (37, 192),
     "_ZN13silisphere_v522tree_reduce_probe_sm86EPKfPf": (13, 16),
 }
 
@@ -277,7 +277,9 @@ def rederive_gates_pure_q(spec: Dict[str, Any], raw: Dict[str, Any]) -> Dict[str
     all_arms = (arm_b1_wb0, arm_b1, arm_b1_k2, arm_b16)
 
     g1 = (
-        sass["bench_max_reg"] <= g["max_regs"]
+        sass["bench_kernels"] == g["expected_bench_kernels"]
+        and sass["so_kernels"] == g["expected_so_kernels"]
+        and sass["bench_max_reg"] <= g["max_regs"]
         and sass["so_max_reg"] <= g["max_regs"]
         and sass["bench_max_stack"] == g["max_stack_bytes"]
         and sass["so_max_stack"] == g["max_stack_bytes"]
@@ -289,12 +291,31 @@ def rederive_gates_pure_q(spec: Dict[str, Any], raw: Dict[str, Any]) -> Dict[str
         and _to_q(bench["tree_reduce_max_diff"]) == Fraction(0)
     )
 
+    es_pol = qual["es_polish"]
+    lcd = qual["loopcd_calibration"]
+    sel_hm = qual["selected_had_mode"]
+    exp_had_name = "Sloane-Had16.3" if sel_hm == 1 else "Block-H4"
+    cal_sel_matches = (sel_hm == 1) == (_to_q(qual["cal_sloane_had16_nll"]) <= _to_q(qual["cal_block_h4_nll"]))
+    es_kept_matches = es_pol["es_kept"] is (_to_q(es_pol["after_cal_nll"]) < _to_q(es_pol["before_cal_nll"]))
+    lcd_ok = (
+        (_to_q(lcd["best_omega"]) == Fraction(0) and _to_q(lcd["cal_selected_nll"]) == _to_q(lcd["cal_k1_nll"]) and lcd["loopcd_k_selected"] == 1)
+        or (_to_q(lcd["best_omega"]) != Fraction(0) and _to_q(lcd["cal_selected_nll"]) < _to_q(lcd["cal_k1_nll"]) and lcd["loopcd_k_selected"] == 2)
+    )
+
     g2 = (
         ortho["unique_input_vectors"] >= g["unique_input_vectors_min"]
         and ortho["input_aliases"] <= g["input_aliases_max"]
         and ortho["max_offdiag_dot"] <= g["input_max_offdiag_dot"]
         and qual["strict_corpus_doc_overlap_count"] <= g["strict_corpus_doc_overlap_max"]
+        and qual["split_disjoint_verified"] is True
+        and qual["train_steps"] == g["expected_train_steps"]
+        and qual["train_tokens"] == g["expected_train_tokens"]
         and qual["syndrome_errors"] == 0
+        and sel_hm in (0, 1)
+        and qual["selected_had_name"] == exp_had_name
+        and cal_sel_matches
+        and es_kept_matches
+        and lcd_ok
         and _to_q(qual["final_v5_t8192_bpb"]) <= _to_q(qual["v4_t8192_bpb"])
         and _to_q(qual["final_v5_t8192_bpb"]) <= _to_q(g["v5_t8192_bpb_max"])
     )
@@ -309,29 +330,38 @@ def rederive_gates_pure_q(spec: Dict[str, Any], raw: Dict[str, Any]) -> Dict[str
         and _to_q(par["b16_k1"]["max_abs_err"]) <= _to_q(g["max_logit_err_b16"])
         and par["b16_k1"]["top1_match_str"] == g["top1_match_b16_min"]
         and par["bos_contract_rejected_non256"] is g["bos_contract_enforced"]
+        and par["bos_oob_batch_rejected"] is g["bos_contract_enforced"]
         and _to_q(bench["cayley_su2_norm_drift_max"]) <= _to_q(g["cayley_su2_norm_drift_max"])
         and _to_q(bench["woodbury_norm_drift_max"]) <= _to_q(g["cayley_su2_norm_drift_max"])
         and f"{bench['secded72_sec_pass']}/{bench['secded72_sec_total']}" == g["secded72_sec_check"]
+        and _to_q(bench["secded72_sec_max_diff"]) <= _to_q(g["secded72_sec_max_diff_max"])
+        and f"{bench['secded72_b16_sec_pass']}/{bench['secded72_b16_sec_total']}" == g["secded72_b16_sec_check"]
+        and _to_q(bench["secded72_b16_sec_max_diff"]) <= _to_q(g["secded72_b16_sec_max_diff_max"])
         and bench["secded72_ecc_pass"] == 1
         and f"{bench['secded72_ded_pass']}/{bench['secded72_ded_total']}" == g["secded72_ded_check"]
+        and bench["ded_zero_logits_and_rollback_verified"] is g["ded_zero_logits_and_rollback_verified"]
         and bench["iris_trap_pass"] == 1
+        and bench["bos_oob_batch_trap_pass"] == g["bos_oob_batch_trap_check"]
     )
     wb_overhead_ok = _to_q(bench["woodbury_overhead_pct"]) <= _to_q(g["woodbury_overhead_pct_max"])
     g3 = g3_parity and wb_overhead_ok
 
-    g4 = (
+    g4_base = (
         all(_to_q(a["nvml_hz"]) >= _to_q(g["nvml_hz_min"]) and a["nvml_samples"] >= g["nvml_samples_min"] for a in all_arms)
         and all(_to_q(a["energy_j_per_tok"]) > Fraction(0) and _to_q(a["energy_tok_per_j"]) > Fraction(0) for a in all_arms)
         and _to_q(arm_b1["toks"]) >= _to_q(g["b1_toks_min"])
         and _to_q(arm_b1["energy_tok_per_j"]) >= _to_q(g["b1_tok_per_j_min"])
-        and _to_q(bench["b16_speedup_vs_b1"]) >= _to_q(g["b16_speedup_min"])
     )
+    b16_spd_ok = _to_q(bench["b16_speedup_vs_b1"]) >= _to_q(g["b16_speedup_min"])
+    g4 = g4_base and b16_spd_ok
 
     overall = g1 and g2 and g3 and g4
     if overall:
         status = "PASS"
     elif g1 and g2 and g3_parity and (not wb_overhead_ok) and g4:
         status = "FAIL_GATE_WOODBURY_OVERHEAD"
+    elif g1 and g2 and g3_parity and (not wb_overhead_ok) and (not g4) and g4_base:
+        status = "FAIL_GATE_WOODBURY_AND_B16_SPEEDUP"
     else:
         status = "FAIL_GATE"
     return {
@@ -357,18 +387,37 @@ def verify_verdict_and_hf_receipt(root: Path, spec: Dict[str, Any], verdict: Dic
     require_ok(verdict.get("spec_sha256") == spec_sha, "SPEC_SHA_MISMATCH", f"verdict={verdict.get('spec_sha256')} actual={spec_sha}")
     require_ok(verdict["metrics"].get("spec_sha256") == spec_sha, "METRICS_SPEC_SHA_MISMATCH", "metrics spec_sha256 mismatch")
 
+    anc = spec.get("immutable_anchors", {})
+    if "architecture_doc_sha256" in anc:
+        arch_sha = hashlib.sha256(read_regular_bytes_safe(root, "cuda/v5_silisphere/ARCHITECTURE_SILISPHERE_V5.md")).hexdigest()
+        require_ok(anc["architecture_doc_sha256"] == arch_sha, "ARCH_DOC_SHA_MISMATCH", f"{anc['architecture_doc_sha256']} != {arch_sha}")
+    if "v5_modeling_sha256" in anc:
+        mod_sha = hashlib.sha256(read_regular_bytes_safe(root, "cuda/v5_silisphere/modeling_silisphere_v5.py")).hexdigest()
+        require_ok(anc["v5_modeling_sha256"] == mod_sha, "MODELING_SHA_MISMATCH", f"{anc['v5_modeling_sha256']} != {mod_sha}")
+
     gates = rederive_gates_pure_q(spec, verdict["metrics"])
     require_ok(gates == verdict.get("gates"), "GATE_REDERIVATION_MISMATCH", f"{gates} != {verdict.get('gates')}")
     require_ok(gates["g1_build_sass"] is True, "G1_MUST_BE_TRUE", str(gates))
     require_ok(gates["g2_quality_ortho_ablation"] is True, "G2_MUST_BE_TRUE", str(gates))
-    require_ok(gates["g4_nvml_perf_energy"] is True, "G4_MUST_BE_TRUE", str(gates))
-    require_ok(gates["g3_parity_secded_iris_woodbury"] is False, "G3_HONEST_OVERHEAD", "Expected G3=False on honest 3.133% Woodbury overhead")
+    require_ok(gates["g3_parity_secded_iris_woodbury"] is False, "G3_HONEST_OVERHEAD", "Expected G3=False on honest 3.245% Woodbury overhead")
+    require_ok(gates["g4_nvml_perf_energy"] is False, "G4_HONEST_SPEEDUP", "Expected G4=False on honest 3.919x B=16 speedup")
+    require_ok(gates["status"] == "FAIL_GATE_WOODBURY_AND_B16_SPEEDUP", "STATUS_MISMATCH", str(gates))
 
-    # Cross-check HF receipt arms & SHA256s against verdict
+    # Cross-check report inequality consistency (H1)
+    rep_txt = read_regular_bytes_safe(root, "receipts/v5_silisphere/silisphere_v5_report.md").decode("utf-8")
+    require_ok("3.245% > 3.000%" in rep_txt and "<= 3.000% (FAIL)" not in rep_txt, "REPORT_WB_INEQ_ERR", "H1 woodbury inequality mismatch")
+    require_ok("3.92x < 4.00x" in rep_txt and ">= 4.00x (FAIL)" not in rep_txt, "REPORT_SPD_INEQ_ERR", "H1 speedup inequality mismatch")
+
+    # Cross-check HF receipt arms, quality, & SHA256s against verdict
     stg = verdict["metrics"]["staging"]
     require_ok(hf_rcpt.get("model_safetensors_sha256") == stg["safetensors_sha256"], "HF_SAFETENSORS_SHA_MISMATCH", "mismatch")
     require_ok(hf_rcpt.get("slhs_sha256") == stg["slhs_sha256"], "HF_SLHS_SHA_MISMATCH", "mismatch")
     require_ok(hf_rcpt.get("arms") == verdict["metrics"]["sm86_bench"]["arms"], "HF_ARMS_MISMATCH", "mismatch")
+    require_ok(
+        abs(_to_q(hf_rcpt.get("held_out_t8192_bpb")) - _to_q(verdict["metrics"]["quality_and_quant"]["final_v5_t8192_bpb"])) <= Fraction(1, 100000),
+        "HF_BPB_MISMATCH",
+        "held_out_t8192_bpb mismatch",
+    )
 
     # Pure-Q cross-check of woodbury_overhead_pct and b16_speedup_vs_b1
     wb0_ms = _to_q(verdict["metrics"]["sm86_bench"]["arms"]["b1_k1_wb0"]["med_ms"])
@@ -466,6 +515,7 @@ def run_all_checks(root: Path = REPO_ROOT) -> Dict[str, Any]:
         "receipts/v5_silisphere/silisphere_v5_spec.json",
         "receipts/v5_silisphere/silisphere_v5_verdict.json",
         "receipts/v5_silisphere/silisphere_verification_receipt.json",
+        "tests/test_silisphere_v5_cpu.py",
     ]
     hyg = verify_source_hygiene(root, v5_files)
     return {

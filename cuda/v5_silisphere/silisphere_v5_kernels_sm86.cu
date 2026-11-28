@@ -17,6 +17,9 @@ namespace silisphere_v5 {
 // Hoisted 256-byte Woodbury 8x8 Cayley inverse for all 6 layers (1,536 B constant cache)
 __constant__ float c_wb_inv_6l[6][64];
 
+// Pinned SLHS metadata words for on-device IRIS verification (16 config + 6 floats + payload crc + payload_bytes lo/hi)
+__constant__ uint32_t c_iris_meta[IRIS_META_WORDS];
+
 // Exact Sloane Had.16.3 bitmasks (bit c = 1 iff row[c] == '-')
 __constant__ uint16_t c_sloane_neg_masks[16] = {
     0x0000u, 0xaaaau, 0xccccu, 0x6666u,
@@ -151,18 +154,18 @@ __device__ __forceinline__ int secded72_check32_heal_dev(uint32_t& w0, uint32_t&
     return 2;
 }
 
-__device__ __forceinline__ void record_u4_secded72(uint4& w128, uint32_t ecc16, HoloSphereRazorCanary64* can) {
+__device__ __forceinline__ void record_u4_secded72(uint4& w128, uint32_t ecc16, HoloSphereRazorCanary64* can, bool count_sec = true) {
     uint32_t syn0 = 0u, syn1 = 0u;
     const int st0 = secded72_check32_heal_dev(w128.x, w128.y, ecc16 & 0xFFu, syn0);
     const int st1 = secded72_check32_heal_dev(w128.z, w128.w, (ecc16 >> 8) & 0xFFu, syn1);
     const int any = st0 | st1;
     if (__builtin_expect(__ballot_sync(0xFFFFFFFFu, any != 0) != 0u, 0)) {
         if (any != 0 && can != nullptr) {
-            if (st0 == 1) atomicAdd(&can->sec_cnt, 1u);
+            if (st0 == 1) { if (count_sec) atomicAdd(&can->sec_cnt, 1u); }
             else if (st0 == 2) { atomicAdd(&can->ded_cnt, 1u); atomicOr(&can->poisoned, 1u); }
-            if (st1 == 1) atomicAdd(&can->sec_cnt, 1u);
+            if (st1 == 1) { if (count_sec) atomicAdd(&can->sec_cnt, 1u); }
             else if (st1 == 2) { atomicAdd(&can->ded_cnt, 1u); atomicOr(&can->poisoned, 1u); }
-            can->last_syndrome_u32 = (syn1 << 8) | syn0;
+            atomicExch(&can->last_syndrome_u32, (syn1 << 8) | syn0);
         }
     }
 }
@@ -280,7 +283,7 @@ void tree_reduce_probe_sm86(const float* __restrict__ in128, float* __restrict__
     if (threadIdx.x == 0) out1[0] = s;
 }
 
-// 2. Zero-alias H_2 x (H_256 x bent4) inject + CausalDepthwiseByteConv(k=4) + IRIS CRC check
+// 2. Zero-alias H_2 x (H_256 x bent4) inject + CausalDepthwiseByteConv(k=4) + On-Device IRIS + BOS/OOB Guard
 __global__ __launch_bounds__(512, 3)
 void inject_byteconv4_sm86(
     const int32_t* __restrict__ tok_ids,   // [B]
@@ -289,32 +292,119 @@ void inject_byteconv4_sm86(
     int32_t* __restrict__ step_pos_io,     // [B]
     float* __restrict__ x_out,             // [B, 512]
     HoloSphereRazorCanary64* can,
-    uint32_t iris_runtime_crc32,
+    const uint32_t* __restrict__ b1_u32,
+    const uint32_t* __restrict__ b2_u32,
+    const uint32_t* __restrict__ b3_u32,
+    const uint32_t* __restrict__ bias_u32,
+    const IrisSegDesc* __restrict__ full_segs,
+    int n_full_segs,
+    uint32_t expected_iris_crc,
     int B,
-    int advance_pos
+    int advance_pos,
+    int full_iris_mode
 ) {
     __shared__ float smem_red[16];
+    __shared__ uint32_t smem_isum[16];
+    __shared__ uint32_t smem_ixor[16];
     const int b = blockIdx.x;
     const int tid = threadIdx.x;
     if (b >= B || tid >= D_MODEL) return;
 
     const int32_t tok = tok_ids[b];
-    if (b == 0 && tid == 0 && can != nullptr) {
-        can->iris_runtime_crc_u32 = iris_runtime_crc32;
-        if (tok < 0 || tok >= INPUT_VOCAB) {
-            atomicOr(&can->poisoned, 1u);
+    const int t_pos = step_pos_io[b];
+    const bool tok_oob = (tok < 0 || tok >= INPUT_VOCAB);
+    const bool bos_bad = (t_pos == 0 && tok != BOS_TOKEN_ID);
+    if (tid == 0 && can != nullptr && (tok_oob || bos_bad)) {
+        atomicOr(&can->poisoned, 1u);
+    }
+
+    // Real on-device IRIS digest computed over GPU constant metadata + device weight buffers (never echoing host arg)
+    if (b == 0 && can != nullptr) {
+        uint32_t isum = 0u;
+        uint32_t ixor = 0u;
+        if (tid < IRIS_META_WORDS) {
+            iris_accum_word(static_cast<uint32_t>(tid), c_iris_meta[tid], isum, ixor);
+        }
+        const uint32_t* cw_u32 = reinterpret_cast<const uint32_t*>(conv_w);
+        for (int i = tid; i < D_MODEL * CONV_K; i += 512) {
+            iris_accum_word(25u + static_cast<uint32_t>(i), __ldg(&cw_u32[i]), isum, ixor);
+        }
+        if (b1_u32 != nullptr) {
+            for (int i = tid; i < 4096; i += 512) {
+                iris_accum_word(2073u + static_cast<uint32_t>(i), __ldg(&b1_u32[i]), isum, ixor);
+            }
+        }
+        if (b2_u32 != nullptr) {
+            for (int i = tid; i < 2048; i += 512) {
+                iris_accum_word(6169u + static_cast<uint32_t>(i), __ldg(&b2_u32[i]), isum, ixor);
+            }
+        }
+        if (b3_u32 != nullptr) {
+            for (int i = tid; i < 2048; i += 512) {
+                iris_accum_word(8217u + static_cast<uint32_t>(i), __ldg(&b3_u32[i]), isum, ixor);
+            }
+        }
+        if (bias_u32 != nullptr && tid < 128) {
+            iris_accum_word(10265u + static_cast<uint32_t>(tid), __ldg(&bias_u32[tid]), isum, ixor);
+        }
+        if (full_iris_mode != 0) {
+            if (tid < 384) {
+                const int ly = tid >> 6;
+                const int idx64 = tid & 63;
+                const uint32_t w_wb = *reinterpret_cast<const uint32_t*>(&c_wb_inv_6l[ly][idx64]);
+                iris_accum_word(10393u + static_cast<uint32_t>(tid), w_wb, isum, ixor);
+            }
+            if (full_segs != nullptr) {
+                for (int s = 0; s < n_full_segs; ++s) {
+                    const IrisSegDesc seg = full_segs[s];
+                    for (uint32_t i = static_cast<uint32_t>(tid); i < seg.n_words; i += 512u) {
+                        iris_accum_word(seg.base_offset + i, __ldg(&seg.ptr[i]), isum, ixor);
+                    }
+                }
+            }
+        }
+
+        const int wid = tid >> 5;
+        const int lane = tid & 31;
+        #pragma unroll
+        for (int m = 16; m >= 1; m >>= 1) {
+            isum += __shfl_xor_sync(0xFFFFFFFFu, isum, m);
+            ixor ^= __shfl_xor_sync(0xFFFFFFFFu, ixor, m);
+        }
+        if (lane == 0) {
+            smem_isum[wid] = isum;
+            smem_ixor[wid] = ixor;
+        }
+        __syncthreads();
+        if (wid == 0) {
+            uint32_t ws = (lane < 16) ? smem_isum[lane] : 0u;
+            uint32_t wx = (lane < 16) ? smem_ixor[lane] : 0u;
+            #pragma unroll
+            for (int m = 8; m >= 1; m >>= 1) {
+                ws += __shfl_xor_sync(0xFFFFFFFFu, ws, m);
+                wx ^= __shfl_xor_sync(0xFFFFFFFFu, wx, m);
+            }
+            if (lane == 0) {
+                const uint32_t rt_crc = iris_finalize_crc32(ws, wx);
+                atomicExch(&can->iris_runtime_crc_u32, rt_crc);
+                can->iris_state = (static_cast<uint64_t>(wx) << 32) | static_cast<uint64_t>(ws);
+                if (rt_crc != expected_iris_crc) {
+                    atomicAdd(&can->iris_mismatch_count_u32, 1u);
+                    atomicOr(&can->poisoned, 1u);
+                }
+            }
         }
     }
 
-    const int t_pos = step_pos_io[b];
+    const int safe_tok = tok_oob ? 0 : tok;
     const int bank = tid >> 8;
     const int d_lo = tid & 255;
     const int lane = d_lo & 31;
     const int db = d_lo ^ ((lane & 7) << 5);
     const int b4_raw = (lane & 3) & ((lane >> 2) & 3);
     const int bent4 = (b4_raw ^ (b4_raw >> 1)) & 1;
-    const int b_u8 = tok & 0xFF;
-    const int sp_bit = (tok >> 8) & 1;
+    const int b_u8 = safe_tok & 0xFF;
+    const int sp_bit = (safe_tok >> 8) & 1;
     const int par_lo = (__popc(b_u8 & db) ^ bent4) & 1;
     const int par = par_lo ^ ((bank != 0 && sp_bit == 0) ? 1 : 0);
     const float emb = par ? -0.17677669529663688f : 0.17677669529663688f;
@@ -597,7 +687,7 @@ void a16_gemv_batch_secded72_sm86(
                 const bool vg = act && (g < n_sc);
                 uint4 wv = vg ? __ldg(&w_u4[int64_t(row) * n_sc + g]) : make_uint4(0u, 0u, 0u, 0u);
                 const uint32_t sce = vg ? __ldg(&w_sc_ecc[int64_t(row) * n_sc + g]) : 0u;
-                if (bt == 0 && b0 == 0) record_u4_secded72(wv, sce >> 16, can);
+                record_u4_secded72(wv, sce >> 16, can, (bt == 0 && b0 == 0));
                 if (vg) {
                     const uint16_t sc_u16 = static_cast<uint16_t>(sce & 0xFFFFu);
                     const float wsc = __half2float(*reinterpret_cast<const __half*>(&sc_u16));
@@ -1092,6 +1182,7 @@ void monarch3_fwht_head_sm86(
     const uint4* __restrict__ b2_u4,  // [512] uint4  = 8,192 B  (16, 16, 16)
     const uint4* __restrict__ b3_u4,  // [512] uint4  = 8,192 B  (16, 16, 16)
     const __half* __restrict__ bias,  // [256]
+    const HoloSphereRazorCanary64* __restrict__ can,
     float* __restrict__ logits_out,   // [B, 256]
     int B
 ) {
@@ -1197,7 +1288,8 @@ void monarch3_fwht_head_sm86(
 
     const float lg = fwht256_bent4_8warp_sm86(smem_z1, wid, lane, smem_buf);
     if (wid < 8) {
-        logits_out[int64_t(b) * VOCAB_OUT + tid] = lg + __half2float(__ldg(&bias[tid]));
+        const bool halted = (can != nullptr) && (can->ded_cnt > 0u || can->poisoned != 0u || can->iris_mismatch_count_u32 > 0u);
+        logits_out[int64_t(b) * VOCAB_OUT + tid] = halted ? 0.0f : (lg + __half2float(__ldg(&bias[tid])));
     }
 }
 
@@ -1221,6 +1313,7 @@ extern "C" int silisphere_v5_launch_monarch3_head(
         static_cast<const uint4*>(d_b2_u4),
         static_cast<const uint4*>(d_b3_u4),
         static_cast<const __half*>(d_bias_f16),
+        nullptr,
         d_logits_out,
         B
     );

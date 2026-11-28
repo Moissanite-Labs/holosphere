@@ -17,7 +17,13 @@ _HERE = Path(__file__).resolve().parent
 if str(_HERE) not in sys.path:
     sys.path.insert(0, str(_HERE))
 
-from modeling_silisphere_v5 import BOS_ID, HoloSphereV5ForCausalLM, SiliSphereModelError
+from modeling_silisphere_v5 import (
+    BOS_ID,
+    MAX_JSON_BYTES,
+    HoloSphereV5ForCausalLM,
+    SiliSphereModelError,
+    _read_regular_bytes_safe,
+)
 
 
 def _sha256_file(path: Path) -> str:
@@ -56,12 +62,17 @@ def main() -> int:
         st_path = release_dir / "model.safetensors"
         st_sha = _sha256_file(st_path)
         rcpt_path = release_dir / "verification_receipt.json"
-        rcpt_match = None
-        if rcpt_path.is_file():
-            rcpt = json.loads(rcpt_path.read_text(encoding="utf-8"))
-            rcpt_match = (rcpt.get("model_safetensors_sha256") == st_sha)
-            if not rcpt_match:
-                raise SiliSphereModelError("model.safetensors SHA-256 mismatch vs verification_receipt.json")
+        if not rcpt_path.is_file():
+            raise SiliSphereModelError("MISSING_VERIFICATION_RECEIPT: verification_receipt.json is required for --verify")
+        rcpt_raw = _read_regular_bytes_safe(rcpt_path, release_dir, max_bytes=MAX_JSON_BYTES)
+        rcpt = json.loads(rcpt_raw.decode("utf-8"))
+        rcpt_match = (rcpt.get("model_safetensors_sha256") == st_sha)
+        if not rcpt_match:
+            raise SiliSphereModelError("model.safetensors SHA-256 mismatch vs verification_receipt.json")
+        slhs_path = release_dir / "silisphere_v5_15m.slhs"
+        if slhs_path.is_file() and "slhs_sha256" in rcpt:
+            if _sha256_file(slhs_path) != rcpt["slhs_sha256"]:
+                raise SiliSphereModelError("silisphere_v5_15m.slhs SHA-256 mismatch vs verification_receipt.json")
         syn = model.verify_all_a16_syndromes(strict=True)
         inp = torch.tensor([[BOS_ID, 83, 105, 108, 105, 83, 112, 104, 101, 114, 101]], dtype=torch.long, device=device)
         with torch.no_grad():

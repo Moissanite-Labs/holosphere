@@ -3,15 +3,17 @@
 """Standalone PyTorch & SLHS Wire Format Implementation for SiliSphere (HoloSphere-V5 15M).
 
 Architecture invariants:
-  - Zero-HBM-table input injection: H_2 x (H_256 x bent4) over tokens [0, 259]
-    (260 pairwise orthogonal vectors in R^512, 0/4 aliases for BOS=256..UNK=259).
+  - Zero learned HBM embedding table: analytical H_2 x (H_256 x bent4) over tokens [0, 259]
+    (260 pairwise orthogonal vectors in R^512, 0/4 aliases for BOS=256..UNK=259; table-free in CUDA,
+    532,480 B analytical FP32 basis cache in Python).
   - CausalDepthwiseByteConv(k=4) normalized onto S^511.
   - 6 UnifiedCellOp layers (54 A_16 layers, supporting Block-H4 and Sloane Had.16.3)
     with Cayley-SU(2) (S^3), FP32 S_fast (16x32x32), V_ring (8 slots), SwiGLU (512->800->512),
     and per-layer 256 B hoisted 8x8 Woodbury rank-4 Cayley adapters on S^511.
   - Optional final-block LoopCD-Hidden extrapolator with Goodfire RMS outlier guard.
-  - Zero-HBM-table V5B Monarch-3 CTA-SMEM head (16x32 -> 16x16 -> 16x16 + FWHT_256 x bent4 + bias).
-  - Full 64-bit Hamming(72,64) SECDED + IEEE CRC32 IRIS header protection inside `.slhs` v1.
+  - Zero dense 512x256 output projection in HBM: V5B Monarch-3 CTA-SMEM head
+    (33,280 B Monarch-3 FP16 head factors streamed to SMEM + FWHT_256 x bent4).
+  - Full 64-bit Hamming(72,64) SECDED + on-device IRIS digest protection inside `.slhs` v1.
 """
 from __future__ import annotations
 
@@ -126,8 +128,16 @@ def _read_regular_bytes_safe(
         st = os.stat(open_path)
     _require(stat.S_ISREG(st.st_mode), f"NOT_REGULAR_FILE: {path.name}")
     _require(st.st_size <= max_bytes, f"FILE_TOO_LARGE: {path.name} ({st.st_size} > {max_bytes})")
-    fd = os.open(open_path, os.O_RDONLY)
+    o_nofollow = getattr(os, "O_NOFOLLOW", 0)
     try:
+        fd = os.open(open_path, os.O_RDONLY | o_nofollow)
+    except OSError as exc:
+        raise SiliSphereModelError(f"OPEN_REGULAR_FAILED: {path.name}: {exc}") from exc
+    try:
+        fst = os.fstat(fd)
+        _require(stat.S_ISREG(fst.st_mode), f"NOT_REGULAR_FD: {path.name}")
+        _require(fst.st_dev == st.st_dev and fst.st_ino == st.st_ino, f"TOCTOU_STAT_MISMATCH: {path.name}")
+        _require(fst.st_size <= max_bytes, f"FILE_TOO_LARGE_FD: {path.name} ({fst.st_size} > {max_bytes})")
         chunks: List[bytes] = []
         tot = 0
         while True:
@@ -147,9 +157,43 @@ def crc32_ieee_py(data: bytes) -> int:
     return zlib.crc32(data) & 0xFFFFFFFF
 
 
-def compute_slhs_iris_crc32_words(words16: Sequence[int]) -> int:
-    _require(len(words16) == 16, "IRIS_WORDS_LEN")
-    return crc32_ieee_py(struct.pack("<16I", *[int(w) & 0xFFFFFFFF for w in words16]))
+IRIS_WEYL_MIX = 0x9E3779B9
+
+
+def _iris_fmix32_py(h: int) -> int:
+    h &= 0xFFFFFFFF
+    h ^= h >> 16
+    h = (h * 0x85EBCA6B) & 0xFFFFFFFF
+    h ^= h >> 13
+    h = (h * 0xC2B2AE35) & 0xFFFFFFFF
+    h ^= h >> 16
+    return h & 0xFFFFFFFF
+
+
+def compute_slhs_iris_crc32_words(words25: Sequence[int]) -> int:
+    _require(len(words25) == 25, "IRIS_WORDS_LEN")
+    return crc32_ieee_py(struct.pack("<25I", *[int(w) & 0xFFFFFFFF for w in words25]))
+
+
+def compute_slhs_step_device_iris_crc32(
+    meta25: Sequence[int],
+    u32_segments: Sequence[Tuple[int, np.ndarray]],
+) -> int:
+    _require(len(meta25) == 25, "IRIS_META25_LEN")
+    acc_sum = 0
+    acc_xor = 0
+    for idx, word in enumerate(meta25):
+        w = int(word) & 0xFFFFFFFF
+        acc_sum = (acc_sum + _iris_fmix32_py(idx ^ w ^ IRIS_WEYL_MIX)) & 0xFFFFFFFF
+        acc_xor ^= _iris_fmix32_py(((idx * IRIS_WEYL_MIX) & 0xFFFFFFFF) ^ ((~w) & 0xFFFFFFFF))
+    for base_off, arr in u32_segments:
+        flat = np.ascontiguousarray(arr).view(np.uint32).ravel()
+        for i, val in enumerate(flat.tolist()):
+            idx = (base_off + i) & 0xFFFFFFFF
+            w = int(val) & 0xFFFFFFFF
+            acc_sum = (acc_sum + _iris_fmix32_py(idx ^ w ^ IRIS_WEYL_MIX)) & 0xFFFFFFFF
+            acc_xor ^= _iris_fmix32_py(((idx * IRIS_WEYL_MIX) & 0xFFFFFFFF) ^ ((~w) & 0xFFFFFFFF))
+    return _iris_fmix32_py(acc_sum ^ acc_xor ^ IRIS_WEYL_MIX)
 
 
 def _parity32_np(arr: np.ndarray) -> np.ndarray:
@@ -600,8 +644,12 @@ class HoloSphereV5Block(nn.Module):
         x_h = x.view(bsz, seq_len, h, 32)
         k_slots, v_slots = [], []
         for k_idx in range(m):
-            t0 = min(k_idx * seg_len, seq_len - 1)
-            t1 = min((k_idx + 1) * seg_len - 1, seq_len - 1)
+            if k_idx == 0:
+                t0 = 0
+                t1 = 0
+            else:
+                t0 = min(k_idx * seg_len, seq_len - 1)
+                t1 = min((k_idx + 1) * seg_len - 1, seq_len - 1)
             gw = (wg[:, t0] * vg[:, t1]).unsqueeze(-1)
             v_seg = safe_unit_norm((1.0 - gw) * x_h[:, t0] + gw * x_h[:, t1], dim=-1, eps=1e-6)
             k_slots.append(k_proj[:, t1])
@@ -609,8 +657,11 @@ class HoloSphereV5Block(nn.Module):
         k_ring = torch.stack(k_slots, dim=2)
         v_ring = torch.stack(v_slots, dim=2)
         t_pos = torch.arange(seq_len, device=x.device).unsqueeze(1)
-        slot_end = torch.tensor([min((k_idx + 1) * seg_len - 1, seq_len - 1) for k_idx in range(m)], device=x.device).unsqueeze(0)
-        causal_ok = (slot_end <= t_pos) | (torch.arange(m, device=x.device).unsqueeze(0) == 0)
+        slot_end = torch.tensor(
+            [0 if k_idx == 0 else min((k_idx + 1) * seg_len - 1, seq_len - 1) for k_idx in range(m)],
+            device=x.device,
+        ).unsqueeze(0)
+        causal_ok = slot_end <= t_pos
         scores = torch.einsum("bthd,bhmd->bthm", q_proj.float(), k_ring.float()) * (1.0 / math.sqrt(32.0))
         if gumbel_temp > 0.0:
             scores = scores + float(gumbel_temp) * gumbel_23bit_finite_torch(tuple(scores.shape), device=x.device, seed=step_seed)
@@ -663,8 +714,9 @@ class HoloSphereV5Config:
     scale_name: str = "15M"
 
     @classmethod
-    def from_json(cls, path: Path) -> "HoloSphereV5Config":
-        raw = json.loads(path.read_text(encoding="utf-8"))
+    def from_json(cls, path: Path, *, root: Optional[Path] = None) -> "HoloSphereV5Config":
+        raw_bytes = _read_regular_bytes_safe(path, root if root is not None else path.parent, max_bytes=MAX_JSON_BYTES)
+        raw = json.loads(raw_bytes.decode("utf-8"))
         qcfg = raw.get("quantization_config", {})
         return cls(
             d_model=int(raw["d_model"]),
@@ -689,7 +741,7 @@ SiliSphereConfig = HoloSphereV5Config
 
 
 class HoloSphereV5ForCausalLM(nn.Module):
-    """Zero-HBM-Vocab HoloSphere-V5 (SiliSphere) Causal Byte Language Model."""
+    """Zero-Learned-HBM-Vocab HoloSphere-V5 (SiliSphere) Causal Byte Language Model."""
 
     def __init__(self, config: HoloSphereV5Config) -> None:
         super().__init__()
@@ -723,7 +775,7 @@ class HoloSphereV5ForCausalLM(nn.Module):
     @classmethod
     def from_pretrained(cls, model_dir: str | Path, *, device: str = "cpu", strict_syndrome: bool = True) -> "HoloSphereV5ForCausalLM":
         root = Path(model_dir)
-        cfg = HoloSphereV5Config.from_json(root / "config.json")
+        cfg = HoloSphereV5Config.from_json(root / "config.json", root=root)
         model = cls(cfg)
         st_bytes = _read_regular_bytes_safe(root / "model.safetensors", root, max_bytes=MAX_WEIGHT_BYTES)
         state = safetensors_torch.load(st_bytes)
@@ -756,7 +808,13 @@ class HoloSphereV5ForCausalLM(nn.Module):
         wb_en: bool = True,
         loopcd_w: Optional[float] = None,
     ) -> Tuple[torch.Tensor, Dict[str, torch.Tensor]]:
-        x = self.byte_conv(h2_h256_bent4_inject_zero_vram(byte_ids, self.config.d_model, basis_cache=self.v5_basis))
+        _require(byte_ids.ndim == 2 and byte_ids.shape[1] >= 1, f"Expected [B, S>=1] byte_ids, got {tuple(byte_ids.shape)}")
+        _require(bool((byte_ids[:, 0] == BOS_ID).all().item()), f"BOS_CONTRACT_VIOLATION: expected {BOS_ID} at position 0 across all batch rows")
+        x = self.byte_conv(
+            h2_h256_bent4_inject_zero_vram(
+                byte_ids, self.config.d_model, input_vocab_size=self.config.input_vocab_size, basis_cache=self.v5_basis
+            )
+        )
         wb_a = float(self.config.wb_alpha) if wb_en else 0.0
         aux: Dict[str, torch.Tensor] = {}
         n_blk = len(self.blocks)
@@ -796,10 +854,15 @@ class HoloSphereV5ForCausalLM(nn.Module):
         loopcd_w: Optional[float] = None,
     ) -> torch.Tensor:
         """Exact token-by-token autoregressive step mirroring bare-metal sm_86 CUDA kernels."""
+        _require(tok_ids.ndim == 1 and tok_ids.shape[0] >= 1, f"Expected [B>=1] tok_ids, got {tuple(tok_ids.shape)}")
         bsz = int(tok_ids.shape[0])
         dev = tok_ids.device
         t_pos = int(state["t_pos"])
-        emb = h2_h256_bent4_inject_zero_vram(tok_ids, self.config.d_model, basis_cache=self.v5_basis).float()
+        if t_pos == 0:
+            _require(bool((tok_ids == BOS_ID).all().item()), f"BOS_CONTRACT_VIOLATION: expected {BOS_ID} at t_pos=0 across all batch rows")
+        emb = h2_h256_bent4_inject_zero_vram(
+            tok_ids, self.config.d_model, input_vocab_size=self.config.input_vocab_size, basis_cache=self.v5_basis
+        ).float()
         state["conv_ring"][:, t_pos & 3] = emb
         conv_w = self.byte_conv.conv.weight.squeeze(1).float()  # [512, 4]
         c_out = torch.zeros((bsz, self.config.d_model), dtype=torch.float32, device=dev)
@@ -907,12 +970,17 @@ def serialize_slhs_v1(
     layer_packed_a16: Sequence[Dict[str, Dict[str, Any]]],
 ) -> Dict[str, Any]:
     """Serialize quantized V5 model into binary .slhs v1 with 64-bit Hamming(72,64) SECDED + IRIS."""
+    conv_arr = np.ascontiguousarray(conv_w_f32.detach().cpu().squeeze(1).numpy(), dtype=np.float32)
+    b1_arr = np.ascontiguousarray(monarch_b1_f16.detach().cpu().half().numpy(), dtype=np.float16)
+    b2_arr = np.ascontiguousarray(monarch_b2_f16.detach().cpu().half().numpy(), dtype=np.float16)
+    b3_arr = np.ascontiguousarray(monarch_b3_f16.detach().cpu().half().numpy(), dtype=np.float16)
+    bias_arr = np.ascontiguousarray(byte_bias_f16.detach().cpu().half().numpy(), dtype=np.float16)
     parts: List[bytes] = [
-        np.ascontiguousarray(conv_w_f32.detach().cpu().squeeze(1).numpy(), dtype=np.float32).tobytes(),
-        np.ascontiguousarray(monarch_b1_f16.detach().cpu().half().numpy(), dtype=np.float16).tobytes(),
-        np.ascontiguousarray(monarch_b2_f16.detach().cpu().half().numpy(), dtype=np.float16).tobytes(),
-        np.ascontiguousarray(monarch_b3_f16.detach().cpu().half().numpy(), dtype=np.float16).tobytes(),
-        np.ascontiguousarray(byte_bias_f16.detach().cpu().half().numpy(), dtype=np.float16).tobytes(),
+        conv_arr.tobytes(),
+        b1_arr.tobytes(),
+        b2_arr.tobytes(),
+        b3_arr.tobytes(),
+        bias_arr.tobytes(),
     ]
     for l_idx in range(config.n_layers):
         ls = layer_scalars[l_idx]
@@ -925,18 +993,31 @@ def serialize_slhs_v1(
 
     payload = b"".join(parts)
     payload_crc = crc32_ieee_py(payload)
-    words16 = [
+    payload_len = len(payload)
+    float_bits = struct.unpack(
+        "<6I",
+        struct.pack("<6f", 0.25, 0.90, 0.15, float(config.wb_alpha), float(config.loopcd_w), float(config.goodfire_rms_thresh)),
+    )
+    meta25 = [
         SLHS_MAGIC, SLHS_VERSION, FLAG_SECDED72 | FLAG_WOODBURY, config.d_model,
         config.n_heads, config.n_layers, config.d_ff, config.chunk_size,
         config.v_ring_slots, config.byte_conv_kernel, config.input_vocab_size, config.vocab_size,
         BOS_ID, config.had_mode, config.wb_rank, len(A16_LAYER_ORDER),
+        *float_bits,
+        payload_crc,
+        payload_len & 0xFFFFFFFF,
+        (payload_len >> 32) & 0xFFFFFFFF,
     ]
-    iris_crc = compute_slhs_iris_crc32_words(words16)
+    iris_crc = compute_slhs_iris_crc32_words(meta25)
+    step_iris_crc = compute_slhs_step_device_iris_crc32(
+        meta25,
+        ((25, conv_arr), (2073, b1_arr), (6169, b2_arr), (8217, b3_arr), (10265, bias_arr)),
+    )
     header = struct.pack(
         "<16I6f2IQ6I",
-        *words16,
+        *meta25[:16],
         0.25, 0.90, 0.15, float(config.wb_alpha), float(config.loopcd_w), float(config.goodfire_rms_thresh),
-        iris_crc, payload_crc, len(payload),
+        iris_crc, payload_crc, payload_len,
         0, 0, 0, 0, 0, 0,
     )
     _require(len(header) == 128, f"Header size {len(header)} != 128")
@@ -950,5 +1031,6 @@ def serialize_slhs_v1(
         "slhs_bytes": len(blob),
         "slhs_sha256": hashlib.sha256(blob).hexdigest(),
         "iris_golden_crc32": iris_crc,
+        "iris_step_device_crc32": step_iris_crc,
         "payload_crc32": payload_crc,
     }

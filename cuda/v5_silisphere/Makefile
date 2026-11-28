@@ -62,5 +62,6 @@ audit-sass: bench-build kernel-obj kernel-so
 	CUDA_VISIBLE_DEVICES="" PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -I -B verify_silisphere_v5.py --audit-sass-dir "$(BUILD_DIR)" --json
 
 clean:
-	rm -f /tmp/holosphere_v5_build/silisphere_v5_bench /tmp/holosphere_v5_build/libsilisphere_v5.so /tmp/holosphere_v5_build/silisphere_v5_kernels_sm86.o /tmp/holosphere_v5_build/silisphere_v5_cpu_test /tmp/holosphere_v5_build/res_usage.txt /tmp/holosphere_v5_build/sass.txt /tmp/holosphere_v5_build/obj_res_usage.txt /tmp/holosphere_v5_build/obj_sass.txt /tmp/holosphere_v5_build/so_res_usage.txt /tmp/holosphere_v5_build/so_sass.txt /tmp/holosphere_v5_build/ptxas_bench.log /tmp/holosphere_v5_build/ptxas_obj.log /tmp/holosphere_v5_build/ptxas_so.log
-	@if [ -d "/tmp/holosphere_v5_build" ]; then rmdir "/tmp/holosphere_v5_build" 2>/dev/null || true; fi
+	@test -n "$(BUILD_DIR)"
+	BUILD_DIR="$(BUILD_DIR)" && rm -f "$${BUILD_DIR:?}/silisphere_v5_bench" "$${BUILD_DIR:?}/libsilisphere_v5.so" "$${BUILD_DIR:?}/silisphere_v5_kernels_sm86.o" "$${BUILD_DIR:?}/silisphere_v5_cpu_test" "$${BUILD_DIR:?}/res_usage.txt" "$${BUILD_DIR:?}/sass.txt" "$${BUILD_DIR:?}/obj_res_usage.txt" "$${BUILD_DIR:?}/obj_sass.txt" "$${BUILD_DIR:?}/so_res_usage.txt" "$${BUILD_DIR:?}/so_sass.txt" "$${BUILD_DIR:?}/ptxas_bench.log" "$${BUILD_DIR:?}/ptxas_obj.log" "$${BUILD_DIR:?}/ptxas_so.log"
+	@if [ -d "$(BUILD_DIR)" ]; then rmdir "$(BUILD_DIR)" 2>/dev/null || true; fi

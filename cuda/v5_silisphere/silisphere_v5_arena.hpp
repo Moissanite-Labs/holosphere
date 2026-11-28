@@ -38,6 +38,37 @@ inline constexpr int BOS_TOKEN_ID = 256;
 inline constexpr int WB_RANK = 4;
 inline constexpr int A16_PER_LAYER = 9;
 inline constexpr uint32_t IRIS_WEYL_MIX = 0x9E3779B9u;
+inline constexpr int IRIS_META_WORDS = 25;
+
+#ifdef __CUDACC__
+#define SILI_HD __host__ __device__ __forceinline__
+#else
+#define SILI_HD inline
+#endif
+
+SILI_HD uint32_t iris_fmix32(uint32_t h) noexcept {
+    h ^= h >> 16;
+    h *= 0x85ebca6bu;
+    h ^= h >> 13;
+    h *= 0xc2b2ae35u;
+    h ^= h >> 16;
+    return h;
+}
+
+SILI_HD void iris_accum_word(uint32_t global_idx, uint32_t word, uint32_t& acc_sum, uint32_t& acc_xor) noexcept {
+    acc_sum += iris_fmix32(global_idx ^ word ^ IRIS_WEYL_MIX);
+    acc_xor ^= iris_fmix32((global_idx * IRIS_WEYL_MIX) ^ ~word);
+}
+
+SILI_HD uint32_t iris_finalize_crc32(uint32_t acc_sum, uint32_t acc_xor) noexcept {
+    return iris_fmix32(acc_sum ^ acc_xor ^ IRIS_WEYL_MIX);
+}
+
+struct IrisSegDesc {
+    const uint32_t* ptr;
+    uint32_t n_words;
+    uint32_t base_offset;
+};
 
 inline constexpr std::array<int, A16_PER_LAYER> LAYER_OUT_DIMS = {
     512, 512, 48, 512, 384, 512, 800, 800, 512
@@ -127,14 +158,51 @@ inline uint32_t crc32_ieee(const void* data, size_t len, uint32_t init = 0u) noe
     return crc ^ 0xFFFFFFFFu;
 }
 
+inline uint32_t f32_to_u32_bits(float v) noexcept {
+    uint32_t u = 0u;
+    std::memcpy(&u, &v, sizeof(uint32_t));
+    return u;
+}
+
+inline void fill_iris_meta_words(const SlhsHeader& hdr, uint32_t out_meta[IRIS_META_WORDS]) noexcept {
+    out_meta[0] = hdr.magic;
+    out_meta[1] = hdr.version;
+    out_meta[2] = hdr.flags;
+    out_meta[3] = hdr.d_model;
+    out_meta[4] = hdr.n_heads;
+    out_meta[5] = hdr.n_layers;
+    out_meta[6] = hdr.d_ff;
+    out_meta[7] = hdr.chunk_size;
+    out_meta[8] = hdr.v_ring_slots;
+    out_meta[9] = hdr.byte_conv_kernel;
+    out_meta[10] = hdr.input_vocab_size;
+    out_meta[11] = hdr.vocab_size;
+    out_meta[12] = hdr.bos_token_id;
+    out_meta[13] = hdr.had_mode;
+    out_meta[14] = hdr.wb_rank;
+    out_meta[15] = hdr.n_a16_tensors;
+    out_meta[16] = f32_to_u32_bits(hdr.cayley_t);
+    out_meta[17] = f32_to_u32_bits(hdr.s_gamma);
+    out_meta[18] = f32_to_u32_bits(hdr.s_eta);
+    out_meta[19] = f32_to_u32_bits(hdr.wb_alpha);
+    out_meta[20] = f32_to_u32_bits(hdr.loopcd_w);
+    out_meta[21] = f32_to_u32_bits(hdr.goodfire_rms_thresh);
+    out_meta[22] = hdr.total_payload_crc32;
+    out_meta[23] = static_cast<uint32_t>(hdr.payload_bytes & 0xFFFFFFFFull);
+    out_meta[24] = static_cast<uint32_t>(hdr.payload_bytes >> 32);
+}
+
 inline uint32_t compute_slhs_iris_crc32(const SlhsHeader& hdr) noexcept {
-    uint32_t words[16] = {
-        hdr.magic, hdr.version, hdr.flags, hdr.d_model,
-        hdr.n_heads, hdr.n_layers, hdr.d_ff, hdr.chunk_size,
-        hdr.v_ring_slots, hdr.byte_conv_kernel, hdr.input_vocab_size, hdr.vocab_size,
-        hdr.bos_token_id, hdr.had_mode, hdr.wb_rank, hdr.n_a16_tensors
-    };
+    uint32_t words[IRIS_META_WORDS]{};
+    fill_iris_meta_words(hdr, words);
     return crc32_ieee(words, sizeof(words));
+}
+
+inline void iris_accum_span_cpu(const void* data, size_t n_words, uint32_t base_offset, uint32_t& acc_sum, uint32_t& acc_xor) noexcept {
+    const auto* w = static_cast<const uint32_t*>(data);
+    for (size_t i = 0; i < n_words; ++i) {
+        iris_accum_word(base_offset + static_cast<uint32_t>(i), w[i], acc_sum, acc_xor);
+    }
 }
 
 inline WatchdogAction evaluate_canary_watchdog(

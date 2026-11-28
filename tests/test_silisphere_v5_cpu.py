@@ -34,6 +34,7 @@ def _load_harness() -> Any:
     if spec is None or spec.loader is None:
         raise RuntimeError("Cannot load train_and_verify_silisphere_v5.py")
     mod = importlib.util.module_from_spec(spec)
+    sys.modules["train_and_verify_silisphere_v5"] = mod
     spec.loader.exec_module(mod)
     return mod
 
@@ -56,8 +57,8 @@ class TestSiliSphereV5CPU(unittest.TestCase):
         self.assertTrue(gates["g1_build_sass"])
         self.assertTrue(gates["g2_quality_ortho_ablation"])
         self.assertFalse(gates["g3_parity_secded_iris_woodbury"])
-        self.assertTrue(gates["g4_nvml_perf_energy"])
-        self.assertEqual(gates["status"], "FAIL_GATE_WOODBURY_OVERHEAD")
+        self.assertFalse(gates["g4_nvml_perf_energy"])
+        self.assertEqual(gates["status"], "FAIL_GATE_WOODBURY_AND_B16_SPEEDUP")
 
     def test_03_cpp20_arena_reference_selftest(self) -> None:
         gxx = shutil.which("g++")
@@ -92,6 +93,7 @@ class TestSiliSphereV5CPU(unittest.TestCase):
         self.assertGreaterEqual(ast_res["files_checked"], 4)
         dry_res = mod.run_mock_verdict_dryrun()
         self.assertTrue(dry_res["mock_overall"])
+        self.assertTrue(dry_res["mock_fail_ineq_ok"])
 
         spec = json.loads((RECEIPTS_DIR / "silisphere_v5_spec.json").read_text(encoding="utf-8"))
         verdict = json.loads((RECEIPTS_DIR / "silisphere_v5_verdict.json").read_text(encoding="utf-8"))
@@ -102,6 +104,11 @@ class TestSiliSphereV5CPU(unittest.TestCase):
         g_reg = mod.evaluate_gates_from_raw(spec, bad_raw)
         self.assertFalse(g_reg["g1_build_sass"])
         self.assertFalse(g_reg["overall_pass"])
+
+        # Negative control 1b: kernel count != 14 must fail g1_build_sass
+        bad_k = copy.deepcopy(verdict["metrics"])
+        bad_k["sass_audit"]["bench_kernels"] = 13
+        self.assertFalse(mod.evaluate_gates_from_raw(spec, bad_k)["g1_build_sass"])
 
         # Negative control 2: ptxas tampering must raise SiliSphereV5VerifyError
         ptxas = v5_ver.load_json_pure_q(REPO_ROOT, "receipts/v5_silisphere/ptxas_zero_spill_receipt.json")
@@ -121,12 +128,41 @@ class TestSiliSphereV5CPU(unittest.TestCase):
             v5_ver.verify_verdict_and_hf_receipt(REPO_ROOT, spec_q, bad_verdict, hf_rcpt)
         self.assertEqual(ctx2.exception.code, "VERDICT_BAD_POLICY")
 
-        # Negative control 4: pure-Q rational check flips g3 to True if overhead <= 3.0%
+        # Negative control 4: pure-Q rational check flips g3 & g4 to True if overhead <= 3.0% and speedup >= 4.0x
         good_q_metrics = copy.deepcopy(verdict_q["metrics"])
         good_q_metrics["sm86_bench"]["woodbury_overhead_pct"] = Fraction(25, 10)
+        good_q_metrics["sm86_bench"]["b16_speedup_vs_b1"] = Fraction(45, 10)
         g_ok = v5_ver.rederive_gates_pure_q(spec_q, good_q_metrics)
         self.assertTrue(g_ok["g3_parity_secded_iris_woodbury"])
+        self.assertTrue(g_ok["g4_nvml_perf_energy"])
         self.assertTrue(g_ok["overall_pass"])
+
+        # Negative control 5: B=16 SEC 3/4, b>0 OOB miss, DED rollback miss, and degrading LoopCD must fail
+        bad_b16sec = copy.deepcopy(good_q_metrics)
+        bad_b16sec["sm86_bench"]["secded72_b16_sec_pass"] = 3
+        self.assertFalse(v5_ver.rederive_gates_pure_q(spec_q, bad_b16sec)["g3_parity_secded_iris_woodbury"])
+
+        bad_oob = copy.deepcopy(good_q_metrics)
+        bad_oob["parity_and_safety"]["bos_oob_batch_rejected"] = False
+        self.assertFalse(v5_ver.rederive_gates_pure_q(spec_q, bad_oob)["g3_parity_secded_iris_woodbury"])
+
+        bad_ded = copy.deepcopy(good_q_metrics)
+        bad_ded["sm86_bench"]["ded_zero_logits_and_rollback_verified"] = False
+        self.assertFalse(v5_ver.rederive_gates_pure_q(spec_q, bad_ded)["g3_parity_secded_iris_woodbury"])
+
+        bad_lcd = copy.deepcopy(good_q_metrics)
+        bad_lcd["quality_and_quant"]["loopcd_calibration"]["best_omega"] = Fraction(1, 10)
+        self.assertFalse(v5_ver.rederive_gates_pure_q(spec_q, bad_lcd)["g2_quality_ortho_ablation"])
+
+        # Negative control 6: H1 dynamic inequality formatting in report
+        bad_rep_m = copy.deepcopy(verdict["metrics"])
+        bad_rep_m["sm86_bench"]["woodbury_overhead_pct"] = 3.25
+        bad_rep_m["sm86_bench"]["b16_speedup_vs_b1"] = 3.92
+        vd_fail = mod.build_stage2_verdict(spec, bad_rep_m)
+        rep_fail = mod.build_stage2_report(vd_fail, spec)
+        self.assertIn("3.250% > 3.000% (FAIL)", rep_fail)
+        self.assertIn("3.92x < 4.00x (FAIL)", rep_fail)
+        self.assertNotIn("<= 3.000% (FAIL)", rep_fail)
 
     def test_05_3mode_isolated_parity_verify_and_harness(self) -> None:
         env = dict(os.environ)
@@ -157,6 +193,13 @@ class TestSiliSphereV5CPU(unittest.TestCase):
         self.assertIsNone(re.search(r"rm\s+-[^\n]*\$\(", mk_txt))
         readme_txt = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("https://huggingface.co/ahrazzle/SiliSphere", readme_txt)
+        v5_section = "\n".join(readme_txt.splitlines()[:45])
+        rx_v5 = re.compile(
+            r"\b(?:" + "tr" + r"ack[-_ ]s\d+|" + "EX" + r"P-Q\d+|" + "K" + r"G-[A-Z0-9_-]+|"
+            + "SO" + r"P-\d+|" + "C" + r"S-\d+|" + "AU" + r"DIT-(?:S\d+|\d+)|" + "P23" + r"3d)\b",
+            re.IGNORECASE,
+        )
+        self.assertIsNone(rx_v5.search(v5_section))
 
 
 if __name__ == "__main__":

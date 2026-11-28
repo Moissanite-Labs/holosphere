@@ -5,9 +5,9 @@
   "nvcc_version": "13.4.92",
   "compile_flags": "-O3 -std=c++20 -arch=sm_86 --Werror all-warnings -Xcompiler -Wall,-Wextra,-Werror -Xptxas -v",
   "source_sha256": {
-    "silisphere_v5_arena.hpp": "26343e51492496930afa4164d584a29b46537da4733003c2fafe81fe551d3d1c",
-    "silisphere_v5_kernels_sm86.cu": "07b9174130a182be61c7ad88226a70e1a3fac140fd15db6d4c8dab18c41fb808",
-    "silisphere_v5_bench_sm86.cu": "0ff30feb48ed15cd275a9e159401e93519304603e2c9150d122d6933b2659f8a"
+    "silisphere_v5_arena.hpp": "e5da683cf6cbb0d4e812c424fefa85d262448b19b981309a2ad0f5127f27b6d8",
+    "silisphere_v5_kernels_sm86.cu": "a2fb06a83000aa98c58f6383fe0a12458924a466f5840d78974504da87bac710",
+    "silisphere_v5_bench_sm86.cu": "52137631cf3f00d55021da75e985db233783fd4981876a645124a84dae608ea7"
   },
   "bench_kernels": 14,
   "bench_max_reg": 40,
@@ -27,7 +27,7 @@
   "max_regs_gate": 48,
   "zero_spill_verified": true,
   "kernels": {
-    "_ZN13silisphere_v523monarch3_fwht_head_sm86EPKfPK5uint4S4_S4_PK6__halfPfi": {
+    "_ZN13silisphere_v523monarch3_fwht_head_sm86EPKfPK5uint4S4_S4_PK6__halfPKNS_23HoloSphereRazorCanary64EPfi": {
       "regs": 35,
       "smem_bytes": 22528,
       "stack_bytes": 0,
@@ -111,9 +111,9 @@
       "local_bytes": 0,
       "ldl_stl": 0
     },
-    "_ZN13silisphere_v521inject_byteconv4_sm86EPKiPKfPfPiS4_PNS_23HoloSphereRazorCanary64Ejii": {
-      "regs": 24,
-      "smem_bytes": 64,
+    "_ZN13silisphere_v521inject_byteconv4_sm86EPKiPKfPfPiS4_PNS_23HoloSphereRazorCanary64EPKjS9_S9_S9_PKNS_11IrisSegDescEijiii": {
+      "regs": 37,
+      "smem_bytes": 192,
       "stack_bytes": 0,
       "local_bytes": 0,
       "ldl_stl": 0
