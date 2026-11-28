@@ -13,7 +13,8 @@ Architecture invariants:
   - Optional final-block LoopCD-Hidden extrapolator with Goodfire RMS outlier guard.
   - Zero dense 512x256 output projection in HBM: V5B Monarch-3 CTA-SMEM head
     (33,280 B Monarch-3 FP16 head factors streamed to SMEM + FWHT_256 x bent4).
-  - Full 64-bit Hamming(72,64) SECDED + on-device IRIS digest protection inside `.slhs` v1.
+  - Full 64-bit Hamming(72,64) SECDED + on-device Murmur3-fmix32 (sum, xor) IRIS digest
+    (with IEEE CRC-32 .slhs header/payload golden checksums) inside `.slhs` v1.
 """
 from __future__ import annotations
 
@@ -171,14 +172,16 @@ def _iris_fmix32_py(h: int) -> int:
 
 
 def compute_slhs_iris_crc32_words(words25: Sequence[int]) -> int:
+    """IEEE CRC-32 (0xEDB88320) over the 25 pinned .slhs metadata header words."""
     _require(len(words25) == 25, "IRIS_WORDS_LEN")
     return crc32_ieee_py(struct.pack("<25I", *[int(w) & 0xFFFFFFFF for w in words25]))
 
 
-def compute_slhs_step_device_iris_crc32(
+def compute_slhs_step_device_iris_fmix32(
     meta25: Sequence[int],
     u32_segments: Sequence[Tuple[int, np.ndarray]],
 ) -> int:
+    """Indexed Murmur3-fmix32 (acc_sum, acc_xor) reduction matching on-device CUDA inject_byteconv4_sm86."""
     _require(len(meta25) == 25, "IRIS_META25_LEN")
     acc_sum = 0
     acc_xor = 0
@@ -1009,7 +1012,7 @@ def serialize_slhs_v1(
         (payload_len >> 32) & 0xFFFFFFFF,
     ]
     iris_crc = compute_slhs_iris_crc32_words(meta25)
-    step_iris_crc = compute_slhs_step_device_iris_crc32(
+    step_iris_fmix32 = compute_slhs_step_device_iris_fmix32(
         meta25,
         ((25, conv_arr), (2073, b1_arr), (6169, b2_arr), (8217, b3_arr), (10265, bias_arr)),
     )
@@ -1031,6 +1034,6 @@ def serialize_slhs_v1(
         "slhs_bytes": len(blob),
         "slhs_sha256": hashlib.sha256(blob).hexdigest(),
         "iris_golden_crc32": iris_crc,
-        "iris_step_device_crc32": step_iris_crc,
+        "iris_step_device_fmix32": step_iris_fmix32,
         "payload_crc32": payload_crc,
     }

@@ -442,10 +442,10 @@ def build_stage2_report(verdict: Dict[str, Any], spec: Optional[Dict[str, Any]] 
         "**Hugging Face Release:** [`ahrazzle/SiliSphere`](https://huggingface.co/ahrazzle/SiliSphere)",
         "",
         "## 1. Architecture, Zero-Alias Orthogonality & `sm_86` SASS Audit (`G1`)",
-        f"- **Model Scale:** `D={qual['d_model']}, H={qual['n_heads']}, L={qual['n_layers']}, d_ff={qual['d_ff']}`, `54` `A_16` layers (`936,960` blocks, `syndrome_errors={qual['syndrome_errors']}`), zero HBM input/output vocab tables (`Monarch-3` `512->256` CTA-SMEM + `256 B` hoisted `8x8` Woodbury `r=4`).",
+        f"- **Model Scale:** `D={qual['d_model']}, H={qual['n_heads']}, L={qual['n_layers']}, d_ff={qual['d_ff']}`, `54` `A_16` layers (`936,960` blocks, `syndrome_errors={qual['syndrome_errors']}`), zero learned embedding table and zero dense `512x256` output projection in HBM (table-free CUDA byte inject; `33,280 B` `Monarch-3` FP16 head factors streamed to SMEM; `256 B` hoisted `8x8` Woodbury `r=4`).",
         f"- **Zero-Alias Input (`H_2 x (H_256 x bent4)`):** `unique_vectors={ortho['unique_input_vectors']}/260`, `input_aliases={ortho['input_aliases']}`, `max_offdiag_dot={ortho['max_offdiag_dot']}`.",
         f"- **SASS Audit (`bench` + `.so`):** `bench` `{sass['bench_kernels']}` kernels (`max_reg={sass['bench_max_reg']}{b1_reg_cmp}{max_regs_cap}`, `stack={sass['bench_max_stack']}`, `local={sass['bench_max_local']}`, `LDL/STL={sass['bench_ldl_stl']}`), `.so` `{sass['so_kernels']}` kernels (`max_reg={sass['so_max_reg']}{so_reg_cmp}{max_regs_cap}`, `stack={sass['so_max_stack']}`, `local={sass['so_max_local']}`, `LDL/STL={sass['so_ldl_stl']}`).",
-        f"- **Runtime Hygiene:** `dynamic_alloc_1k_steps={bench['dynamic_alloc_1k_bytes']} B`, `tree_reduce_max_diff={bench['tree_reduce_max_diff']:.2e}` (`0` ULP across 4 multi-scale vectors).",
+        f"- **Runtime Hygiene:** `coarse_cudaMemGetInfo_delta_1k_steps={bench['dynamic_alloc_1k_bytes']} B` (pre-allocated arena post-instantiation), `tree_reduce_max_diff={bench['tree_reduce_max_diff']:.2e}` (`0` ULP across 4 multi-scale vectors).",
         "",
         "## 2. Corpus Training, Cal-Only Selection & Held-Out Eval (`G2`)",
         f"- **Strict 3-Slice Disjointness (`holosphere-v3-flagship-corpus`, `overlap={qual['strict_corpus_doc_overlap_count']}`, `split_disjoint_verified={qual['split_disjoint_verified']}`):** `train` (`[0, {qual['train_slice_bytes']})`), `cal` (`[{qual['train_slice_bytes']}, {qual['train_slice_bytes'] + qual['cal_slice_bytes']})`), `held_out_eval` (`eval.bin`, `{qual['train_steps']}` steps / `{qual['train_tokens']:,}` train tokens, `train_wall={qual['train_wall_s']:.1f}s`).",
@@ -457,14 +457,14 @@ def build_stage2_report(verdict: Dict[str, Any], spec: Optional[Dict[str, Any]] 
         v5_src_line,
         f"  - **`SiliSphere` Selected (`{qual['selected_had_name']}`):** `nll={qual['final_v5_t8192_nll']:.4f}`, `bpb={qual['final_v5_t8192_bpb']:.4f}`, `ppl={qual['final_v5_t8192_ppl']:.3f}` (vs V4 `{qual['v4_t8192_bpb']:.4f} BPB` / `{qual['v4_t8192_ppl']:.3f} PPL`), `T512` `eval_k1_bpb={lcd['eval_k1_t512_bpb']:.4f}`, `eval_k2_probe_bpb={lcd['eval_k2_t512_bpb']:.4f}`.",
         "",
-        "## 3. Non-Vacuous Parity, Full-Tile `64-bit` SECDED, On-Device IRIS & Interleaved Woodbury (`G3`)",
+        "## 3. Non-Vacuous Parity, Full-Tile `64-bit` SECDED, On-Device `Murmur3-fmix32` IRIS & Interleaved Woodbury (`G3`)",
         "- **FP32 `.slhs` vs PyTorch Parity:**",
         f"  - `B=1 K=1 (wb=1, 32 steps)`: `max_abs_err={err1_ineq}`, `top1={par['b1_k1']['top1_match_str']}`",
         f"  - `B=1 K=2 LoopCD (32 steps, probe_w={par['b1_k2_loopcd']['probe_omega']:.2f})`: `max_abs_err={err2_ineq}`, `top1={par['b1_k2_loopcd']['top1_match_str']}`, `nonvacuous_delta_vs_k1={par['b1_k2_loopcd']['max_delta_vs_k1']:.3e}`",
         f"  - `Woodbury wb=1 vs wb=0 nonvacuous_delta={par['wb_toggled_max_delta']:.3e}`, `BOS=256 strict reject non-256={par['bos_contract_rejected_non256']}`, `B>0 BOS/OOB reject={par['bos_oob_batch_rejected']}`",
         f"  - `B=16 K=1 (16 steps x 16 = 256 logits)`: `max_abs_err={err16_ineq}`, `top1={par['b16_k1']['top1_match_str']}`",
         f"- **Cayley-SU(2) & Interleaved `A/B/B/A` Woodbury:** `cayley_norm_drift={bench['cayley_su2_norm_drift_max']:.3e}`, `woodbury_norm_drift={bench['woodbury_norm_drift_max']:.3e}`, **`woodbury_overhead={wb_ineq}`** (`paired_ab_ba={bench['woodbury_paired_overhead_pct']:.3f}% +/- {bench['woodbury_paired_std_pct']:.3f}%`).",
-        f"- **64-bit `Hamming(72,64)` SECDED + On-Device IRIS:** `B=1` SEC non-LSB `={bench['secded72_sec_pass']}/{bench['secded72_sec_total']}` (`max_diff={bench['secded72_sec_max_diff']:.1e}`), `B=16` all-tiles SEC `={bench['secded72_b16_sec_pass']}/{bench['secded72_b16_sec_total']}` (`max_diff={bench['secded72_b16_sec_max_diff']:.1e}`), ECC-bit `={bench['secded72_ecc_pass']}/1`, DED zero-logits+rollback `={bench['secded72_ded_pass']}/{bench['secded72_ded_total']}` (`rollback_ok={bench['ded_zero_logits_and_rollback_verified']}`), On-Device IRIS trap `={bench['iris_trap_pass']}/1`, `B>0` BOS/OOB trap `={bench['bos_oob_batch_trap_pass']}/1`.",
+        f"- **64-bit `Hamming(72,64)` SECDED + On-Device `Murmur3-fmix32` IRIS:** `B=1` SEC non-LSB `={bench['secded72_sec_pass']}/{bench['secded72_sec_total']}` (`max_diff={bench['secded72_sec_max_diff']:.1e}`), `B=16` all-tiles SEC `={bench['secded72_b16_sec_pass']}/{bench['secded72_b16_sec_total']}` (`max_diff={bench['secded72_b16_sec_max_diff']:.1e}`), ECC-bit `={bench['secded72_ecc_pass']}/1`, DED zero-logits+rollback `={bench['secded72_ded_pass']}/{bench['secded72_ded_total']}` (`rollback_ok={bench['ded_zero_logits_and_rollback_verified']}`), On-Device `Murmur3-fmix32` IRIS trap `={bench['iris_trap_pass']}/1`, `B>0` BOS/OOB trap `={bench['bos_oob_batch_trap_pass']}/1`.",
         "",
         "## 4. Live `100 Hz` Interleaved NVML Throughput & Energy (`G4`)",
         f"- **`B=1` (`wb=1`, full SECDED+Woodbury):** `{arms['b1_k1_wb1']['toks']:.2f} tok/s` (`{arms['b1_k1_wb1']['med_ms']:.4f} ms/tok`, `iqr={arms['b1_k1_wb1']['iqr_ms']:.4f} ms`), `nvml={arms['b1_k1_wb1']['nvml_avg_power_w']:.2f} W`, `{arms['b1_k1_wb1']['energy_tok_per_j']:.2f} tok/J`, `{arms['b1_k1_wb1']['energy_j_per_tok']:.5f} J/tok`, `wh={arms['b1_k1_wb1']['energy_wh_run']:.5f}`, `peak_temp={arms['b1_k1_wb1']['peak_temp_c']:.1f} C`, `hz={arms['b1_k1_wb1']['nvml_hz']:.1f} Hz ({arms['b1_k1_wb1']['nvml_samples']} samples)` (vs `V3` ref: `1,895 tok/s` / `40.15 tok/J`; `V4` ref: `2,141.86 tok/s` / `49.30 tok/J`).",
@@ -579,15 +579,24 @@ def run_sass_audit() -> Dict[str, int]:
     return res
 
 
+def verify_repo_anchors_unconditional(spec: Dict[str, Any]) -> None:
+    """Unconditionally verify repository-local immutable anchor pins (architecture doc + modeling)."""
+    anc = spec["immutable_anchors"]
+    require_ok(sha256_file(ARCH_PATH) == anc["architecture_doc_sha256"], "ARCH_DOC_SHA_MISMATCH", str(ARCH_PATH))
+    require_ok(sha256_file(HERE / "modeling_silisphere_v5.py") == anc["v5_modeling_sha256"], "MODELING_SHA_MISMATCH", "modeling_silisphere_v5.py")
+
+
 def load_corpus_verified(spec: Dict[str, Any], corpus_dir: Path) -> Tuple[bytes, bytes, Dict[str, Any]]:
+    verify_repo_anchors_unconditional(spec)
     anc = spec["immutable_anchors"]
     man_p = corpus_dir / "flagship_corpus_manifest.json"
     tr_p = corpus_dir / "train.bin"
     ev_p = corpus_dir / "eval.bin"
     require_ok(sha256_file(man_p) == anc["manifest_sha256"], "MANIFEST_SHA_MISMATCH", str(man_p))
-    require_ok(sha256_file(tr_p) == anc["train_bin_sha256"], "TRAIN_SHA_MISMATCH", str(tr_p))
-    require_ok(sha256_file(ev_p) == anc["eval_bin_sha256"], "EVAL_SHA_MISMATCH", str(ev_p))
     man = json.loads(man_p.read_text(encoding="utf-8"))
+    require_ok(man.get("manifest_sha256") == anc["corpus_manifest_pin_sha256"], "MANIFEST_PIN_SHA_MISMATCH", str(man_p))
+    require_ok(sha256_file(tr_p) == anc["train_bin_sha256"] and tr_p.stat().st_size == int(anc["train_bytes"]), "TRAIN_SHA_MISMATCH", str(tr_p))
+    require_ok(sha256_file(ev_p) == anc["eval_bin_sha256"] and ev_p.stat().st_size == int(anc["eval_bytes"]), "EVAL_SHA_MISMATCH", str(ev_p))
     require_ok(int(man.get("strict_sha256_doc_overlap_count", -1)) == 0, "CORPUS_OVERLAP_NONZERO", "overlap != 0")
     return tr_p.read_bytes(), ev_p.read_bytes(), man
 
@@ -853,6 +862,7 @@ def _run_sm86_dump_logits(
     k_passes: int,
     wb_en: int,
     loopcd_w: float,
+    golden_step_iris: Optional[int] = None,
     timeout_s: int = 30,
 ) -> List[List[List[float]]]:
     import numpy as np
@@ -876,6 +886,8 @@ def _run_sm86_dump_logits(
             "--wb-en", str(wb_en),
             "--loopcd-w", str(loopcd_w),
         ]
+        if golden_step_iris is not None:
+            cmd.extend(["--golden-step-iris", f"0x{int(golden_step_iris):08x}"])
         subprocess.run(cmd, check=True, capture_output=True, text=True)
         arr = np.frombuffer(l_bin.read_bytes(), dtype=np.float32).reshape(n_steps, bsz, VOCAB_OUT)
         return arr.tolist()
@@ -1103,6 +1115,7 @@ def run_live_gpu(mode: str, corpus_dir: Path, v4_dir: Path, staging_dir: Path) -
 
     slhs_path = staging_dir / "silisphere_v5_15m.slhs"
     slhs_meta = _serialize_model_to_slhs(mod_v5, inf_best, lp_best, slhs_path)
+    step_iris_fmix32 = int(slhs_meta["iris_step_device_fmix32"])
 
     st_dict: Dict[str, Any] = {
         "byte_conv.conv.weight": inf_best.byte_conv.conv.weight.detach().cpu().float().contiguous(),
@@ -1134,9 +1147,9 @@ def run_live_gpu(mode: str, corpus_dir: Path, v4_dir: Path, staging_dir: Path) -
     st_bytes = st_path.stat().st_size
 
     prompt_32 = [BOS_TOKEN_ID] + list(ev_raw[:31])
-    cu_b1_k1 = _run_sm86_dump_logits(slhs_path, [prompt_32], k_passes=1, wb_en=1, loopcd_w=0.0)
-    cu_b1_wb0 = _run_sm86_dump_logits(slhs_path, [prompt_32], k_passes=1, wb_en=0, loopcd_w=0.0)
-    cu_b1_k2 = _run_sm86_dump_logits(slhs_path, [prompt_32], k_passes=2, wb_en=1, loopcd_w=parity_lcd_w)
+    cu_b1_k1 = _run_sm86_dump_logits(slhs_path, [prompt_32], k_passes=1, wb_en=1, loopcd_w=0.0, golden_step_iris=step_iris_fmix32)
+    cu_b1_wb0 = _run_sm86_dump_logits(slhs_path, [prompt_32], k_passes=1, wb_en=0, loopcd_w=0.0, golden_step_iris=step_iris_fmix32)
+    cu_b1_k2 = _run_sm86_dump_logits(slhs_path, [prompt_32], k_passes=2, wb_en=1, loopcd_w=parity_lcd_w, golden_step_iris=step_iris_fmix32)
 
     def _py_rollout(prompts: List[List[int]], kp: int, wb: int, lw: float) -> List[List[List[float]]]:
         stt = inf_best.init_step_state(len(prompts), torch.device(device))
@@ -1169,7 +1182,7 @@ def run_live_gpu(mode: str, corpus_dir: Path, v4_dir: Path, staging_dir: Path) -
     delta_wb = max(abs(x - y) for ra, rb in zip(cu_b1_k1, cu_b1_wb0) for va, vb in zip(ra, rb) for x, y in zip(va, vb))
 
     prompts_b16 = [[BOS_TOKEN_ID] + list(ev_raw[b * 32 : b * 32 + 15]) for b in range(16)]
-    cu_b16 = _run_sm86_dump_logits(slhs_path, prompts_b16, k_passes=1, wb_en=1, loopcd_w=0.0)
+    cu_b16 = _run_sm86_dump_logits(slhs_path, prompts_b16, k_passes=1, wb_en=1, loopcd_w=0.0, golden_step_iris=step_iris_fmix32)
     py_b16 = _py_rollout(prompts_b16, 1, 1, 0.0)
     err_b16, m_b16, t_b16 = _cmp_logits(cu_b16, py_b16)
 
@@ -1179,14 +1192,41 @@ def run_live_gpu(mode: str, corpus_dir: Path, v4_dir: Path, staging_dir: Path) -
         bp.write_bytes(np.asarray([33, 65, 66, 67], dtype=np.int32).tobytes())
         r_neg = subprocess.run(["timeout", "-k", "5", "30", str(BENCH_BIN), "--slhs", str(slhs_path), "--prompts", str(bp), "--dump-logits", str(op), "--B", "1", "--K", "1"], capture_output=True, text=True)
         bos_rejected = (r_neg.returncode == 2 and "BOS" in r_neg.stderr)
-        bad_b2 = [BOS_TOKEN_ID, 65, 66, 67, 42, 68, 69, 70]
+
+        bad_b2 = [BOS_TOKEN_ID, 65, 66, 42, 68, 69]
         bp2 = Path(td) / "bad_b2.bin"
         bp2.write_bytes(np.asarray(bad_b2, dtype=np.int32).tobytes())
         r_neg_b = subprocess.run(["timeout", "-k", "5", "30", str(BENCH_BIN), "--slhs", str(slhs_path), "--prompts", str(bp2), "--dump-logits", str(op), "--B", "2", "--K", "1"], capture_output=True, text=True)
-        bos_oob_batch_rejected = (r_neg_b.returncode == 2 and "BOS" in r_neg_b.stderr)
+
+        bad_oob_b2 = [BOS_TOKEN_ID, 65, 66, BOS_TOKEN_ID, 260, 67]
+        bp_oob = Path(td) / "bad_oob_b2.bin"
+        bp_oob.write_bytes(np.asarray(bad_oob_b2, dtype=np.int32).tobytes())
+        r_neg_oob = subprocess.run(["timeout", "-k", "5", "30", str(BENCH_BIN), "--slhs", str(slhs_path), "--prompts", str(bp_oob), "--dump-logits", str(op), "--B", "2", "--K", "1"], capture_output=True, text=True)
+
+        py_b2_rejected = False
+        try:
+            inf_best(torch.tensor([[BOS_TOKEN_ID, 65, 66], [65, 66, 67]], dtype=torch.long, device=device))
+        except mod_v5.SiliSphereModelError:
+            py_b2_rejected = True
+        py_oob_rejected = False
+        try:
+            inf_best(torch.tensor([[BOS_TOKEN_ID, 65, 66], [BOS_TOKEN_ID, 260, 67]], dtype=torch.long, device=device))
+        except mod_v5.SiliSphereModelError:
+            py_oob_rejected = True
+
+        bos_oob_batch_rejected = (
+            r_neg_b.returncode == 2 and "BOS" in r_neg_b.stderr
+            and r_neg_oob.returncode == 2 and "OOB" in r_neg_oob.stderr
+            and py_b2_rejected and py_oob_rejected
+        )
 
     bench_out = subprocess.run(
-        ["timeout", "-k", "5", "60", str(BENCH_BIN), "--slhs", str(slhs_path), "--bench-all", "--nvml-window-s", "1.6", "--loopcd-w", str(parity_lcd_w)],
+        [
+            "timeout", "-k", "5", "60", str(BENCH_BIN),
+            "--slhs", str(slhs_path), "--bench-all", "--nvml-window-s", "1.6",
+            "--loopcd-w", str(parity_lcd_w),
+            "--golden-step-iris", f"0x{step_iris_fmix32:08x}",
+        ],
         check=True, capture_output=True, text=True,
     ).stdout
     bench_res = json.loads(bench_out)
@@ -1253,6 +1293,7 @@ def run_check(*, allow_fail_gate: bool = False) -> int:
     """CPU-only fail-closed verifier re-deriving all G1..G4 gates and report consistency from spec + verdict."""
     require_ok(SPEC_PATH.is_file() and VERDICT_PATH.is_file() and REPORT_PATH.is_file(), "MISSING_ARTIFACTS", "spec/verdict/report missing")
     spec = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
+    verify_repo_anchors_unconditional(spec)
     verdict = json.loads(VERDICT_PATH.read_text(encoding="utf-8"))
     require_ok(verdict["spec_sha256"] == sha256_file(SPEC_PATH), "SPEC_SHA_DRIFT", "Spec modified post-lock")
     require_ok(verdict["metrics"]["spec_sha256"] == verdict["spec_sha256"], "METRICS_SPEC_SHA_DRIFT", "Metrics spec SHA mismatch")

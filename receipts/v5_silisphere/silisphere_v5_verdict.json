@@ -1,7 +1,7 @@
 {
   "schema": "silisphere.v5.verdict.v1",
   "model": "SiliSphere (HoloSphere-V5 15M)",
-  "spec_sha256": "5a240bd108524e8648032cc5695173566a0b2abdffa6805420e436d2cc240690",
+  "spec_sha256": "c326f5cc9941f1fa91aeb7e30b9b40e142339b24111ecdc5e450ba81923e66ee",
   "provenance_tag": "UNCONTROLLED_LAPTOP_NOT_CLAIMED",
   "energy_disclaimer": "Energy readings are not guaranteed to be consistent due to uncontrollable variables (thermal state, ambient temperature, fan curve, and dynamic power limits).",
   "gates": {
@@ -13,7 +13,7 @@
     "status": "FAIL_GATE_WOODBURY_AND_B16_SPEEDUP"
   },
   "metrics": {
-    "spec_sha256": "5a240bd108524e8648032cc5695173566a0b2abdffa6805420e436d2cc240690",
+    "spec_sha256": "c326f5cc9941f1fa91aeb7e30b9b40e142339b24111ecdc5e450ba81923e66ee",
     "sass_audit": {
       "bench_kernels": 14,
       "bench_max_reg": 40,

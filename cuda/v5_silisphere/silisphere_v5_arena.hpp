@@ -46,6 +46,10 @@ inline constexpr int IRIS_META_WORDS = 25;
 #define SILI_HD inline
 #endif
 
+// On-device runtime IRIS digest: indexed Murmur3-fmix32 (acc_sum, acc_xor) reduction over
+// constant metadata + GPU weight buffers (used by inject_byteconv4_sm86; golden step/full
+// digests e.g. 0xdfaf7365). By contrast, .slhs header/payload fields iris_golden_crc32 and
+// total_payload_crc32 use 0xEDB88320 IEEE CRC-32 via crc32_ieee().
 SILI_HD uint32_t iris_fmix32(uint32_t h) noexcept {
     h ^= h >> 16;
     h *= 0x85ebca6bu;
@@ -60,7 +64,7 @@ SILI_HD void iris_accum_word(uint32_t global_idx, uint32_t word, uint32_t& acc_s
     acc_xor ^= iris_fmix32((global_idx * IRIS_WEYL_MIX) ^ ~word);
 }
 
-SILI_HD uint32_t iris_finalize_crc32(uint32_t acc_sum, uint32_t acc_xor) noexcept {
+SILI_HD uint32_t iris_finalize_fmix32(uint32_t acc_sum, uint32_t acc_xor) noexcept {
     return iris_fmix32(acc_sum ^ acc_xor ^ IRIS_WEYL_MIX);
 }
 
@@ -138,7 +142,7 @@ struct alignas(64) HoloSphereRazorCanary64 {
     uint32_t step_ctr;
     uint32_t u4_passes;
     uint32_t wb_applied;
-    uint32_t iris_runtime_crc_u32;
+    uint32_t iris_runtime_digest_u32;
     uint32_t iris_mismatch_count_u32;
     uint32_t last_syndrome_u32;
     uint32_t reserved_u32[3];
@@ -207,19 +211,55 @@ inline void iris_accum_span_cpu(const void* data, size_t n_words, uint32_t base_
 
 inline WatchdogAction evaluate_canary_watchdog(
     const HoloSphereRazorCanary64& canary,
-    uint32_t expected_iris_crc,
+    uint32_t expected_iris_digest,
     bool check_iris
 ) noexcept {
     if (canary.ded_cnt > 0u || canary.poisoned != 0u) {
         return WatchdogAction::SAFE_HALT_DED_ROLLBACK;
     }
-    if (check_iris && canary.iris_runtime_crc_u32 != expected_iris_crc) {
+    if (check_iris && canary.iris_runtime_digest_u32 != expected_iris_digest) {
         return WatchdogAction::SAFE_HALT_DED_ROLLBACK;
     }
     if (canary.iris_mismatch_count_u32 > 0u) {
         return WatchdogAction::SAFE_HALT_DED_ROLLBACK;
     }
     return WatchdogAction::CONTINUE;
+}
+
+// Validate BOS=256 at s==0 and [0, INPUT_VOCAB) bounds across all batch rows 0 <= b < B.
+// Returns 0 if valid, 1 on BOS violation, 2 on OOB token violation.
+inline int validate_batch_prompt_contract(
+    const int32_t* tok_ids,
+    int B,
+    int n_steps,
+    int& bad_b,
+    int& bad_s,
+    int32_t& bad_tok
+) noexcept {
+    if (!tok_ids || B <= 0 || n_steps <= 0) {
+        bad_b = 0;
+        bad_s = 0;
+        bad_tok = -1;
+        return 2;
+    }
+    for (int b = 0; b < B; ++b) {
+        for (int s = 0; s < n_steps; ++s) {
+            const int32_t tid_v = tok_ids[static_cast<size_t>(b) * static_cast<size_t>(n_steps) + static_cast<size_t>(s)];
+            if (s == 0 && tid_v != BOS_TOKEN_ID) {
+                bad_b = b;
+                bad_s = s;
+                bad_tok = tid_v;
+                return 1;
+            }
+            if (tid_v < 0 || tid_v >= INPUT_VOCAB) {
+                bad_b = b;
+                bad_s = s;
+                bad_tok = tid_v;
+                return 2;
+            }
+        }
+    }
+    return 0;
 }
 
 // Canonical IEEE float binary tree sum in groups of 128 elements (0 ULP drift target)

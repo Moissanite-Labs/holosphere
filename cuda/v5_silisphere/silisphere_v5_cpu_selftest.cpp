@@ -58,7 +58,7 @@ int main() {
         }
     }
 
-    // 3. IRIS & Canary watchdog traps
+    // 3. IRIS (IEEE CRC-32 header + Murmur3-fmix32 runtime digest) & Canary watchdog traps
     SlhsHeader hdr{};
     hdr.magic = SLHS_MAGIC;
     hdr.version = SLHS_VERSION;
@@ -76,25 +76,60 @@ int main() {
     hdr.had_mode = 0u;
     hdr.wb_rank = WB_RANK;
     hdr.n_a16_tensors = A16_PER_LAYER;
-    const uint32_t expected_crc = compute_slhs_iris_crc32(hdr);
+    const uint32_t expected_hdr_crc = compute_slhs_iris_crc32(hdr);
+    uint32_t meta[IRIS_META_WORDS]{};
+    fill_iris_meta_words(hdr, meta);
+    uint32_t fmix_sum = 0u, fmix_xor = 0u;
+    iris_accum_span_cpu(meta, IRIS_META_WORDS, 0u, fmix_sum, fmix_xor);
+    const uint32_t expected_digest = iris_finalize_fmix32(fmix_sum, fmix_xor);
+    if (expected_hdr_crc == expected_digest) {
+        std::fprintf(stderr, "FAIL: IEEE CRC-32 header golden collided with Murmur3-fmix32 digest\n");
+        return 2;
+    }
 
     HoloSphereRazorCanary64 can{};
-    can.iris_runtime_crc_u32 = expected_crc;
-    if (evaluate_canary_watchdog(can, expected_crc, true) != WatchdogAction::CONTINUE) {
+    can.iris_runtime_digest_u32 = expected_digest;
+    if (evaluate_canary_watchdog(can, expected_digest, true) != WatchdogAction::CONTINUE) {
         std::fprintf(stderr, "FAIL: clean canary tripped\n");
         return 2;
     }
     HoloSphereRazorCanary64 bad_iris = can;
-    bad_iris.iris_runtime_crc_u32 = expected_crc ^ 0xA5A55A5Au;
-    if (evaluate_canary_watchdog(bad_iris, expected_crc, true) != WatchdogAction::SAFE_HALT_DED_ROLLBACK) {
+    bad_iris.iris_runtime_digest_u32 = expected_digest ^ 0xA5A55A5Au;
+    if (evaluate_canary_watchdog(bad_iris, expected_digest, true) != WatchdogAction::SAFE_HALT_DED_ROLLBACK) {
         std::fprintf(stderr, "FAIL: IRIS mismatch missed\n");
         return 2;
     }
     HoloSphereRazorCanary64 bad_ded = can;
     bad_ded.ded_cnt = 1u;
-    if (evaluate_canary_watchdog(bad_ded, expected_crc, true) != WatchdogAction::SAFE_HALT_DED_ROLLBACK) {
+    if (evaluate_canary_watchdog(bad_ded, expected_digest, true) != WatchdogAction::SAFE_HALT_DED_ROLLBACK) {
         std::fprintf(stderr, "FAIL: DED canary missed\n");
         return 2;
+    }
+
+    // 3b. Batched b > 0 BOS=256 and OOB [0, 260) contract traps
+    {
+        int bad_b = -1, bad_s = -1;
+        int32_t bad_tok = -1;
+        const int32_t valid_b2[6] = {BOS_TOKEN_ID, 65, 66, BOS_TOKEN_ID, 67, 259};
+        if (validate_batch_prompt_contract(valid_b2, 2, 3, bad_b, bad_s, bad_tok) != 0) {
+            std::fprintf(stderr, "FAIL: valid B=2 prompt rejected\n");
+            return 2;
+        }
+        const int32_t bad_bos_b2[6] = {BOS_TOKEN_ID, 65, 66, 42, 67, 68};
+        if (validate_batch_prompt_contract(bad_bos_b2, 2, 3, bad_b, bad_s, bad_tok) != 1 || bad_b != 1 || bad_s != 0) {
+            std::fprintf(stderr, "FAIL: b>0 non-BOS trap missed (b=%d s=%d)\n", bad_b, bad_s);
+            return 2;
+        }
+        const int32_t bad_oob_hi[6] = {BOS_TOKEN_ID, 65, 66, BOS_TOKEN_ID, 260, 68};
+        if (validate_batch_prompt_contract(bad_oob_hi, 2, 3, bad_b, bad_s, bad_tok) != 2 || bad_b != 1 || bad_tok != 260) {
+            std::fprintf(stderr, "FAIL: b>0 OOB>=260 trap missed (b=%d tok=%d)\n", bad_b, bad_tok);
+            return 2;
+        }
+        const int32_t bad_oob_neg[6] = {BOS_TOKEN_ID, 65, 66, BOS_TOKEN_ID, -1, 68};
+        if (validate_batch_prompt_contract(bad_oob_neg, 2, 3, bad_b, bad_s, bad_tok) != 2 || bad_b != 1 || bad_tok != -1) {
+            std::fprintf(stderr, "FAIL: b>0 OOB<0 trap missed (b=%d tok=%d)\n", bad_b, bad_tok);
+            return 2;
+        }
     }
 
     // 4. LoopCD-Hidden Goodfire RMS guard test
@@ -145,7 +180,7 @@ int main() {
         return 2;
     }
 
-    std::printf("CPU_SELFTEST_PASS secded72_bits=64+8 sloane_had16=OK iris_watchdog=OK loopcd_guard=1 wb_norm_drift=%.2e\n",
+    std::printf("CPU_SELFTEST_PASS secded72_bits=64+8 sloane_had16=OK iris_watchdog=OK iris_fmix32=OK bos_oob_contract=OK loopcd_guard=1 wb_norm_drift=%.2e\n",
                 std::fabs(ny - 1.0));
     return 0;
 }

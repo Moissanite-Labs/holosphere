@@ -298,7 +298,7 @@ void inject_byteconv4_sm86(
     const uint32_t* __restrict__ bias_u32,
     const IrisSegDesc* __restrict__ full_segs,
     int n_full_segs,
-    uint32_t expected_iris_crc,
+    uint32_t expected_iris_digest,
     int B,
     int advance_pos,
     int full_iris_mode
@@ -318,7 +318,7 @@ void inject_byteconv4_sm86(
         atomicOr(&can->poisoned, 1u);
     }
 
-    // Real on-device IRIS digest computed over GPU constant metadata + device weight buffers (never echoing host arg)
+    // Real on-device Murmur3-fmix32 (sum, xor) IRIS digest computed over GPU constant metadata + device weight buffers (never echoing host arg)
     if (b == 0 && can != nullptr) {
         uint32_t isum = 0u;
         uint32_t ixor = 0u;
@@ -385,10 +385,10 @@ void inject_byteconv4_sm86(
                 wx ^= __shfl_xor_sync(0xFFFFFFFFu, wx, m);
             }
             if (lane == 0) {
-                const uint32_t rt_crc = iris_finalize_crc32(ws, wx);
-                atomicExch(&can->iris_runtime_crc_u32, rt_crc);
+                const uint32_t rt_digest = iris_finalize_fmix32(ws, wx);
+                atomicExch(&can->iris_runtime_digest_u32, rt_digest);
                 can->iris_state = (static_cast<uint64_t>(wx) << 32) | static_cast<uint64_t>(ws);
-                if (rt_crc != expected_iris_crc) {
+                if (rt_digest != expected_iris_digest) {
                     atomicAdd(&can->iris_mismatch_count_u32, 1u);
                     atomicOr(&can->poisoned, 1u);
                 }

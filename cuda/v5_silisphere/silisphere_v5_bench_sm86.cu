@@ -101,8 +101,8 @@ struct DeviceModel {
     HoloSphereRazorCanary64* d_can = nullptr;
 
     uint32_t expected_iris_crc = 0u;
-    uint32_t expected_step_iris_crc = 0u;
-    uint32_t expected_full_iris_crc = 0u;
+    uint32_t expected_step_iris_fmix32 = 0u;
+    uint32_t expected_full_iris_fmix32 = 0u;
     size_t allocated_bytes = 0u;
 
     template <typename T>
@@ -133,10 +133,10 @@ struct DeviceModel {
         iris_accum_span_cpu(h.monarch_b2.data(), 2048u, 6169u, step_sum, step_xor);
         iris_accum_span_cpu(h.monarch_b3.data(), 2048u, 8217u, step_sum, step_xor);
         iris_accum_span_cpu(h.byte_bias.data(), 128u, 10265u, step_sum, step_xor);
-        expected_step_iris_crc = iris_finalize_crc32(step_sum, step_xor);
-        if (has_pinned_step && expected_step_iris_crc != pinned_step_iris) {
+        expected_step_iris_fmix32 = iris_finalize_fmix32(step_sum, step_xor);
+        if (has_pinned_step && expected_step_iris_fmix32 != pinned_step_iris) {
             std::fprintf(stderr, "SLHS_PINNED_STEP_IRIS_MISMATCH: file=0x%08x pinned=0x%08x\n",
-                         expected_step_iris_crc, pinned_step_iris);
+                         expected_step_iris_fmix32, pinned_step_iris);
             std::exit(3);
         }
 
@@ -240,10 +240,10 @@ struct DeviceModel {
         }
         CUDA_CHECK(cudaMemcpyToSymbol(c_wb_inv_6l, wb_inv_all, sizeof(wb_inv_all)));
         iris_accum_span_cpu(wb_inv_all, 384u, 10393u, full_sum, full_xor);
-        expected_full_iris_crc = iris_finalize_crc32(full_sum, full_xor);
-        if (has_pinned_full && expected_full_iris_crc != pinned_full_iris) {
+        expected_full_iris_fmix32 = iris_finalize_fmix32(full_sum, full_xor);
+        if (has_pinned_full && expected_full_iris_fmix32 != pinned_full_iris) {
             std::fprintf(stderr, "SLHS_PINNED_FULL_IRIS_MISMATCH: file=0x%08x pinned=0x%08x\n",
-                         expected_full_iris_crc, pinned_full_iris);
+                         expected_full_iris_fmix32, pinned_full_iris);
             std::exit(3);
         }
         n_iris_segs = static_cast<int>(segs.size());
@@ -400,14 +400,14 @@ struct DeviceModel {
         }
     }
 
-    void emit_step(cudaStream_t st, int B, int K, int wb_en, int advance_pos, float loopcd_w, uint32_t iris_crc_in, int full_iris_mode = 0) {
+    void emit_step(cudaStream_t st, int B, int K, int wb_en, int advance_pos, float loopcd_w, uint32_t iris_digest_in, int full_iris_mode = 0) {
         inject_byteconv4_sm86<<<B, 512, 0, st>>>(
             d_tok_ids, d_conv_w, d_conv_ring, d_step_pos, d_x, d_can,
             reinterpret_cast<const uint32_t*>(d_b1_u4),
             reinterpret_cast<const uint32_t*>(d_b2_u4),
             reinterpret_cast<const uint32_t*>(d_b3_u4),
             reinterpret_cast<const uint32_t*>(d_bias_f16),
-            d_iris_segs, n_iris_segs, iris_crc_in, B, advance_pos, full_iris_mode
+            d_iris_segs, n_iris_segs, iris_digest_in, B, advance_pos, full_iris_mode
         );
         for (int l = 0; l < N_LAYERS - 1; ++l) {
             emit_block(st, l, B, wb_en, d_x, d_x);
@@ -542,7 +542,39 @@ int run_cpu_selftest() {
         return 2;
     }
 
-    std::printf("CPU_SELFTEST_PASS secded72_bits=64+8 sloane_had16=OK loopcd_guard=1 wb_norm_drift=%.2e\n",
+    // 7. Murmur3-fmix32 IRIS & batched b > 0 BOS/OOB contract check
+    {
+        SlhsHeader hdr{};
+        hdr.magic = SLHS_MAGIC;
+        hdr.version = SLHS_VERSION;
+        hdr.d_model = D_MODEL;
+        hdr.bos_token_id = BOS_TOKEN_ID;
+        uint32_t meta[IRIS_META_WORDS]{};
+        fill_iris_meta_words(hdr, meta);
+        uint32_t s = 0u, x = 0u;
+        iris_accum_span_cpu(meta, IRIS_META_WORDS, 0u, s, x);
+        const uint32_t d = iris_finalize_fmix32(s, x);
+        HoloSphereRazorCanary64 can{};
+        can.iris_runtime_digest_u32 = d;
+        if (evaluate_canary_watchdog(can, d, true) != WatchdogAction::CONTINUE) {
+            std::fprintf(stderr, "FAIL: clean IRIS fmix32 canary tripped\n");
+            return 2;
+        }
+        can.iris_runtime_digest_u32 = d ^ 1u;
+        if (evaluate_canary_watchdog(can, d, true) != WatchdogAction::SAFE_HALT_DED_ROLLBACK) {
+            std::fprintf(stderr, "FAIL: IRIS fmix32 tamper missed\n");
+            return 2;
+        }
+        int bad_b = -1, bad_s = -1;
+        int32_t bad_tok = -1;
+        const int32_t bad_oob[6] = {BOS_TOKEN_ID, 65, 66, BOS_TOKEN_ID, 260, 68};
+        if (validate_batch_prompt_contract(bad_oob, 2, 3, bad_b, bad_s, bad_tok) != 2 || bad_b != 1 || bad_tok != 260) {
+            std::fprintf(stderr, "FAIL: batched b>0 OOB trap missed\n");
+            return 2;
+        }
+    }
+
+    std::printf("CPU_SELFTEST_PASS secded72_bits=64+8 sloane_had16=OK iris_fmix32=OK loopcd_guard=1 wb_norm_drift=%.2e\n",
                 std::fabs(ny - 1.0));
     return 0;
 }
@@ -632,7 +664,7 @@ int main(int argc, char** argv) {
     cudaStream_t st = nullptr;
     CUDA_CHECK(cudaStreamCreate(&st));
 
-    // Startup full-arena on-device IRIS verification over ALL 155 device buffers + metadata
+    // Startup full-arena on-device Murmur3-fmix32 IRIS verification over ALL 155 device buffers + metadata
     {
         model.reset_state(st);
         const int32_t bos = BOS_TOKEN_ID;
@@ -643,14 +675,14 @@ int main(int argc, char** argv) {
             reinterpret_cast<const uint32_t*>(model.d_b2_u4),
             reinterpret_cast<const uint32_t*>(model.d_b3_u4),
             reinterpret_cast<const uint32_t*>(model.d_bias_f16),
-            model.d_iris_segs, model.n_iris_segs, model.expected_full_iris_crc, 1, 0, 1
+            model.d_iris_segs, model.n_iris_segs, model.expected_full_iris_fmix32, 1, 0, 1
         );
         HoloSphereRazorCanary64 hcan{};
         CUDA_CHECK(cudaMemcpyAsync(&hcan, model.d_can, sizeof(hcan), cudaMemcpyDeviceToHost, st));
         CUDA_CHECK(cudaStreamSynchronize(st));
-        if (evaluate_canary_watchdog(hcan, model.expected_full_iris_crc, true) != WatchdogAction::CONTINUE) {
+        if (evaluate_canary_watchdog(hcan, model.expected_full_iris_fmix32, true) != WatchdogAction::CONTINUE) {
             std::fprintf(stderr, "SAFE_HALT: startup full-arena IRIS check failed (rt=0x%08x exp=0x%08x mis=%u)\n",
-                         hcan.iris_runtime_crc_u32, model.expected_full_iris_crc, hcan.iris_mismatch_count_u32);
+                         hcan.iris_runtime_digest_u32, model.expected_full_iris_fmix32, hcan.iris_mismatch_count_u32);
             model.destroy();
             CUDA_CHECK(cudaStreamDestroy(st));
             return 3;
@@ -671,24 +703,22 @@ int main(int argc, char** argv) {
             return 2;
         }
         const int n_steps = static_cast<int>(prompt_ids.size() / static_cast<size_t>(B));
-        for (int b = 0; b < B; ++b) {
-            for (int s = 0; s < n_steps; ++s) {
-                const int32_t tid_v = prompt_ids[static_cast<size_t>(b) * static_cast<size_t>(n_steps) + static_cast<size_t>(s)];
-                if (s == 0 && tid_v != BOS_TOKEN_ID) {
-                    std::fprintf(stderr, "SAFE_HALT_BOS_CONTRACT: row %d starts with %d != %d (BOS)\n",
-                                 b, tid_v, BOS_TOKEN_ID);
-                    model.destroy();
-                    CUDA_CHECK(cudaStreamDestroy(st));
-                    return 2;
-                }
-                if (tid_v < 0 || tid_v >= INPUT_VOCAB) {
-                    std::fprintf(stderr, "SAFE_HALT_OOB_TOKEN: row %d step %d has token %d out of [0,%d)\n",
-                                 b, s, tid_v, INPUT_VOCAB);
-                    model.destroy();
-                    CUDA_CHECK(cudaStreamDestroy(st));
-                    return 2;
-                }
-            }
+        int bad_b = -1, bad_s = -1;
+        int32_t bad_tok = -1;
+        const int rc_contract = validate_batch_prompt_contract(prompt_ids.data(), B, n_steps, bad_b, bad_s, bad_tok);
+        if (rc_contract == 1) {
+            std::fprintf(stderr, "SAFE_HALT_BOS_CONTRACT: row %d starts with %d != %d (BOS)\n",
+                         bad_b, bad_tok, BOS_TOKEN_ID);
+            model.destroy();
+            CUDA_CHECK(cudaStreamDestroy(st));
+            return 2;
+        }
+        if (rc_contract != 0) {
+            std::fprintf(stderr, "SAFE_HALT_OOB_TOKEN: row %d step %d has token %d out of [0,%d)\n",
+                         bad_b, bad_s, bad_tok, INPUT_VOCAB);
+            model.destroy();
+            CUDA_CHECK(cudaStreamDestroy(st));
+            return 2;
         }
         model.reset_state(st);
         if (self_inject_ded) {
@@ -714,11 +744,11 @@ int main(int argc, char** argv) {
             }
             model.snapshot_state(st);
             CUDA_CHECK(cudaMemcpyAsync(model.d_tok_ids, htok.data(), B * sizeof(int32_t), cudaMemcpyHostToDevice, st));
-            model.emit_step(st, B, K, wb_en, 1, loopcd_w, model.expected_step_iris_crc, 0);
+            model.emit_step(st, B, K, wb_en, 1, loopcd_w, model.expected_step_iris_fmix32, 0);
             CUDA_CHECK(cudaMemcpyAsync(&hcan, model.d_can, sizeof(hcan), cudaMemcpyDeviceToHost, st));
             CUDA_CHECK(cudaMemcpyAsync(h_logits.data(), model.d_logits, h_logits.size() * sizeof(float), cudaMemcpyDeviceToHost, st));
             CUDA_CHECK(cudaStreamSynchronize(st));
-            if (evaluate_canary_watchdog(hcan, model.expected_step_iris_crc, true) != WatchdogAction::CONTINUE) {
+            if (evaluate_canary_watchdog(hcan, model.expected_step_iris_fmix32, true) != WatchdogAction::CONTINUE) {
                 std::fill(h_logits.begin(), h_logits.end(), 0.0f);
                 model.rollback_state(st);
                 lf.close();
@@ -798,7 +828,7 @@ int main(int argc, char** argv) {
             cudaGraph_t gr;
             cudaGraphExec_t gx;
             CUDA_CHECK(cudaStreamBeginCapture(st, cudaStreamCaptureModeGlobal));
-            model.emit_step(st, 1, 1, 1, 1, 0.0f, model.expected_step_iris_crc, 0);
+            model.emit_step(st, 1, 1, 1, 1, 0.0f, model.expected_step_iris_fmix32, 0);
             CUDA_CHECK(cudaStreamEndCapture(st, &gr));
             CUDA_CHECK(cudaGraphInstantiate(&gx, gr, 0));
             for (int w = 0; w < 8; ++w) CUDA_CHECK(cudaGraphLaunch(gx, st));
@@ -820,7 +850,7 @@ int main(int argc, char** argv) {
             std::vector<int32_t> seq16 = {BOS_TOKEN_ID, 84, 104, 101, 32, 83, 105, 108, 105, 83, 112, 104, 101, 114, 101, 58};
             for (int s = 0; s < 16; ++s) {
                 CUDA_CHECK(cudaMemcpyAsync(model.d_tok_ids, &seq16[s], sizeof(int32_t), cudaMemcpyHostToDevice, st));
-                model.emit_step(st, 1, 1, 1, 1, 0.0f, model.expected_step_iris_crc, 0);
+                model.emit_step(st, 1, 1, 1, 1, 0.0f, model.expected_step_iris_fmix32, 0);
             }
             CUDA_CHECK(cudaStreamSynchronize(st));
             std::vector<float4> hu(N_LAYERS * DeviceModel::MAX_B * N_HEADS * 8);
@@ -847,7 +877,7 @@ int main(int argc, char** argv) {
             model.reset_state(st);
             for (int s = 0; s < 8; ++s) {
                 CUDA_CHECK(cudaMemcpyAsync(model.d_tok_ids, &seq8[s], sizeof(int32_t), cudaMemcpyHostToDevice, st));
-                model.emit_step(st, 1, 1, 1, 1, 0.0f, model.expected_step_iris_crc, 0);
+                model.emit_step(st, 1, 1, 1, 1, 0.0f, model.expected_step_iris_fmix32, 0);
             }
             out_lg.resize(VOCAB_OUT);
             CUDA_CHECK(cudaMemcpyAsync(out_lg.data(), model.d_logits, VOCAB_OUT * sizeof(float), cudaMemcpyDeviceToHost, st));
@@ -881,7 +911,7 @@ int main(int argc, char** argv) {
             for (int j = 0; j < VOCAB_OUT; ++j) diff = std::max(diff, std::fabs(static_cast<double>(sec_lg[j]) - clean8_lg[j]));
             sec_max_diff = std::max(sec_max_diff, diff);
             if (hcan.sec_cnt >= 1u && hcan.ded_cnt == 0u && hcan.poisoned == 0u &&
-                evaluate_canary_watchdog(hcan, model.expected_step_iris_crc, true) == WatchdogAction::CONTINUE && diff == 0.0) {
+                evaluate_canary_watchdog(hcan, model.expected_step_iris_fmix32, true) == WatchdogAction::CONTINUE && diff == 0.0) {
                 ++sec_pass;
             }
         }
@@ -895,7 +925,7 @@ int main(int argc, char** argv) {
                     htok[b] = (s == 0) ? BOS_TOKEN_ID : ((seq8[s] + b * 7) & 0xFF);
                 }
                 CUDA_CHECK(cudaMemcpyAsync(model.d_tok_ids, htok.data(), 16 * sizeof(int32_t), cudaMemcpyHostToDevice, st));
-                model.emit_step(st, 16, 1, 1, 1, 0.0f, model.expected_step_iris_crc, 0);
+                model.emit_step(st, 16, 1, 1, 1, 0.0f, model.expected_step_iris_fmix32, 0);
             }
             out_lg.resize(16 * VOCAB_OUT);
             CUDA_CHECK(cudaMemcpyAsync(out_lg.data(), model.d_logits, 16 * VOCAB_OUT * sizeof(float), cudaMemcpyDeviceToHost, st));
@@ -936,7 +966,7 @@ int main(int argc, char** argv) {
             }
             b16_sec_max_diff = std::max(b16_sec_max_diff, diff);
             if (hcan.sec_cnt >= 1u && hcan.ded_cnt == 0u && hcan.poisoned == 0u &&
-                evaluate_canary_watchdog(hcan, model.expected_step_iris_crc, true) == WatchdogAction::CONTINUE && diff == 0.0) {
+                evaluate_canary_watchdog(hcan, model.expected_step_iris_fmix32, true) == WatchdogAction::CONTINUE && diff == 0.0) {
                 ++b16_sec_pass;
             }
         }
@@ -967,7 +997,7 @@ int main(int argc, char** argv) {
             model.reset_state(st);
             for (int s = 0; s < 4; ++s) {
                 CUDA_CHECK(cudaMemcpyAsync(model.d_tok_ids, &seq8[s], sizeof(int32_t), cudaMemcpyHostToDevice, st));
-                model.emit_step(st, 1, 1, 1, 1, 0.0f, model.expected_step_iris_crc, 0);
+                model.emit_step(st, 1, 1, 1, 1, 0.0f, model.expected_step_iris_fmix32, 0);
             }
             CUDA_CHECK(cudaStreamSynchronize(st));
             model.snapshot_state(st);
@@ -997,7 +1027,7 @@ int main(int argc, char** argv) {
 
             // Execute ONLY step 4 with corrupted weights -> must poison canary & zero d_logits before host commit
             CUDA_CHECK(cudaMemcpyAsync(model.d_tok_ids, &seq8[4], sizeof(int32_t), cudaMemcpyHostToDevice, st));
-            model.emit_step(st, 1, 1, 1, 1, 0.0f, model.expected_step_iris_crc, 0);
+            model.emit_step(st, 1, 1, 1, 1, 0.0f, model.expected_step_iris_fmix32, 0);
             HoloSphereRazorCanary64 hcan{};
             std::vector<float> ded_lg(VOCAB_OUT, -1.0f);
             CUDA_CHECK(cudaMemcpyAsync(&hcan, model.d_can, sizeof(hcan), cudaMemcpyDeviceToHost, st));
@@ -1035,7 +1065,7 @@ int main(int argc, char** argv) {
 
             for (int s = 4; s < 8; ++s) {
                 CUDA_CHECK(cudaMemcpyAsync(model.d_tok_ids, &seq8[s], sizeof(int32_t), cudaMemcpyHostToDevice, st));
-                model.emit_step(st, 1, 1, 1, 1, 0.0f, model.expected_step_iris_crc, 0);
+                model.emit_step(st, 1, 1, 1, 1, 0.0f, model.expected_step_iris_fmix32, 0);
             }
             std::vector<float> cont_lg(VOCAB_OUT);
             CUDA_CHECK(cudaMemcpyAsync(cont_lg.data(), model.d_logits, VOCAB_OUT * sizeof(float), cudaMemcpyDeviceToHost, st));
@@ -1044,19 +1074,19 @@ int main(int argc, char** argv) {
             for (int j = 0; j < VOCAB_OUT; ++j) cont_diff = std::max(cont_diff, std::fabs(static_cast<double>(cont_lg[j]) - clean8_lg[j]));
 
             const bool this_ok = (hcan.ded_cnt >= 1u && hcan.poisoned != 0u &&
-                evaluate_canary_watchdog(hcan, model.expected_step_iris_crc, true) == WatchdogAction::SAFE_HALT_DED_ROLLBACK &&
+                evaluate_canary_watchdog(hcan, model.expected_step_iris_fmix32, true) == WatchdogAction::SAFE_HALT_DED_ROLLBACK &&
                 max_ded_lg == 0.0 && bit_exact_rb && cont_diff == 0.0);
             if (this_ok) ++ded_pass;
             else ded_rollback_ok = false;
         }
 
-        // 4e. Real On-Device Golden IRIS Trap (bad expected CRC + device conv_w flip + full-arena A16 flip)
+        // 4e. Real On-Device Golden Murmur3-fmix32 IRIS Trap (bad expected digest + device conv_w flip + full-arena A16 flip)
         int iris_trap_pass = 0;
         {
-            // Trap A: tampered expected CRC argument -> device must still emit TRUE computed digest (not echo!) and flag mismatch
+            // Trap A: tampered expected digest argument -> device must still emit TRUE computed digest (not echo!) and flag mismatch
             model.reset_state(st);
             CUDA_CHECK(cudaMemcpyAsync(model.d_tok_ids, h_bos.data(), sizeof(int32_t), cudaMemcpyHostToDevice, st));
-            model.emit_step(st, 1, 1, 1, 1, 0.0f, model.expected_step_iris_crc ^ 0xA5A55A5Au, 0);
+            model.emit_step(st, 1, 1, 1, 1, 0.0f, model.expected_step_iris_fmix32 ^ 0xA5A55A5Au, 0);
             HoloSphereRazorCanary64 hcan1{};
             std::vector<float> iris_lg1(VOCAB_OUT, -1.0f);
             CUDA_CHECK(cudaMemcpyAsync(&hcan1, model.d_can, sizeof(hcan1), cudaMemcpyDeviceToHost, st));
@@ -1064,22 +1094,22 @@ int main(int argc, char** argv) {
             CUDA_CHECK(cudaStreamSynchronize(st));
             double max_lg1 = 0.0;
             for (float v : iris_lg1) max_lg1 = std::max(max_lg1, std::fabs(static_cast<double>(v)));
-            const bool trap_a = (hcan1.iris_runtime_crc_u32 == model.expected_step_iris_crc &&
+            const bool trap_a = (hcan1.iris_runtime_digest_u32 == model.expected_step_iris_fmix32 &&
                                  hcan1.iris_mismatch_count_u32 >= 1u && hcan1.poisoned != 0u && max_lg1 == 0.0);
 
-            // Trap B: real GPU buffer corruption in d_conv_w -> device computes changed digest != expected_step_iris_crc
+            // Trap B: real GPU buffer corruption in d_conv_w -> device computes changed digest != expected_step_iris_fmix32
             model.reset_state(st);
             uint32_t orig_cw = 0u;
             CUDA_CHECK(cudaMemcpy(&orig_cw, model.d_conv_w, sizeof(uint32_t), cudaMemcpyDeviceToHost));
             uint32_t bad_cw = orig_cw ^ 0x00010000u;
             CUDA_CHECK(cudaMemcpy(model.d_conv_w, &bad_cw, sizeof(uint32_t), cudaMemcpyHostToDevice));
             CUDA_CHECK(cudaMemcpyAsync(model.d_tok_ids, h_bos.data(), sizeof(int32_t), cudaMemcpyHostToDevice, st));
-            model.emit_step(st, 1, 1, 1, 1, 0.0f, model.expected_step_iris_crc, 0);
+            model.emit_step(st, 1, 1, 1, 1, 0.0f, model.expected_step_iris_fmix32, 0);
             HoloSphereRazorCanary64 hcan2{};
             CUDA_CHECK(cudaMemcpyAsync(&hcan2, model.d_can, sizeof(hcan2), cudaMemcpyDeviceToHost, st));
             CUDA_CHECK(cudaStreamSynchronize(st));
             CUDA_CHECK(cudaMemcpy(model.d_conv_w, &orig_cw, sizeof(uint32_t), cudaMemcpyHostToDevice));
-            const bool trap_b = (hcan2.iris_runtime_crc_u32 != model.expected_step_iris_crc &&
+            const bool trap_b = (hcan2.iris_runtime_digest_u32 != model.expected_step_iris_fmix32 &&
                                  hcan2.iris_mismatch_count_u32 >= 1u && hcan2.poisoned != 0u);
 
             // Trap C: real GPU buffer corruption in layer 4 a16[6] caught by full-arena IRIS check
@@ -1089,12 +1119,12 @@ int main(int argc, char** argv) {
             uint32_t bad_a16_w = orig_a16_w ^ 0x1u;
             CUDA_CHECK(cudaMemcpy(model.layers[4].a16[6].d_u4, &bad_a16_w, sizeof(uint32_t), cudaMemcpyHostToDevice));
             CUDA_CHECK(cudaMemcpyAsync(model.d_tok_ids, h_bos.data(), sizeof(int32_t), cudaMemcpyHostToDevice, st));
-            model.emit_step(st, 1, 1, 1, 1, 0.0f, model.expected_full_iris_crc, 1);
+            model.emit_step(st, 1, 1, 1, 1, 0.0f, model.expected_full_iris_fmix32, 1);
             HoloSphereRazorCanary64 hcan3{};
             CUDA_CHECK(cudaMemcpyAsync(&hcan3, model.d_can, sizeof(hcan3), cudaMemcpyDeviceToHost, st));
             CUDA_CHECK(cudaStreamSynchronize(st));
             CUDA_CHECK(cudaMemcpy(model.layers[4].a16[6].d_u4, &orig_a16_w, sizeof(uint32_t), cudaMemcpyHostToDevice));
-            const bool trap_c = (hcan3.iris_runtime_crc_u32 != model.expected_full_iris_crc &&
+            const bool trap_c = (hcan3.iris_runtime_digest_u32 != model.expected_full_iris_fmix32 &&
                                  hcan3.iris_mismatch_count_u32 >= 1u && hcan3.poisoned != 0u);
 
             if (trap_a && trap_b && trap_c) iris_trap_pass = 1;
@@ -1107,7 +1137,7 @@ int main(int argc, char** argv) {
             std::vector<int32_t> bad_bos(16, BOS_TOKEN_ID);
             bad_bos[11] = 65;  // non-BOS on b > 0 at t_pos == 0
             CUDA_CHECK(cudaMemcpyAsync(model.d_tok_ids, bad_bos.data(), 16 * sizeof(int32_t), cudaMemcpyHostToDevice, st));
-            model.emit_step(st, 16, 1, 1, 1, 0.0f, model.expected_step_iris_crc, 0);
+            model.emit_step(st, 16, 1, 1, 1, 0.0f, model.expected_step_iris_fmix32, 0);
             HoloSphereRazorCanary64 hc_bos{};
             CUDA_CHECK(cudaMemcpyAsync(&hc_bos, model.d_can, sizeof(hc_bos), cudaMemcpyDeviceToHost, st));
             CUDA_CHECK(cudaStreamSynchronize(st));
@@ -1117,9 +1147,9 @@ int main(int argc, char** argv) {
             std::vector<int32_t> bad_oob(16, 65);
             bad_oob[13] = 999;  // OOB on b > 0 at t_pos == 1
             CUDA_CHECK(cudaMemcpyAsync(model.d_tok_ids, ok_bos.data(), 16 * sizeof(int32_t), cudaMemcpyHostToDevice, st));
-            model.emit_step(st, 16, 1, 1, 1, 0.0f, model.expected_step_iris_crc, 0);
+            model.emit_step(st, 16, 1, 1, 1, 0.0f, model.expected_step_iris_fmix32, 0);
             CUDA_CHECK(cudaMemcpyAsync(model.d_tok_ids, bad_oob.data(), 16 * sizeof(int32_t), cudaMemcpyHostToDevice, st));
-            model.emit_step(st, 16, 1, 1, 1, 0.0f, model.expected_step_iris_crc, 0);
+            model.emit_step(st, 16, 1, 1, 1, 0.0f, model.expected_step_iris_fmix32, 0);
             HoloSphereRazorCanary64 hc_oob{};
             CUDA_CHECK(cudaMemcpyAsync(&hc_oob, model.d_can, sizeof(hc_oob), cudaMemcpyDeviceToHost, st));
             CUDA_CHECK(cudaStreamSynchronize(st));
@@ -1167,7 +1197,7 @@ int main(int argc, char** argv) {
                 std::vector<int32_t> htok(1, BOS_TOKEN_ID);
                 CUDA_CHECK(cudaMemcpy(model.d_tok_ids, htok.data(), sizeof(int32_t), cudaMemcpyHostToDevice));
                 CUDA_CHECK(cudaStreamBeginCapture(st, cudaStreamCaptureModeGlobal));
-                model.emit_step(st, 1, 1, wb, 1, 0.0f, model.expected_step_iris_crc, 0);
+                model.emit_step(st, 1, 1, wb, 1, 0.0f, model.expected_step_iris_fmix32, 0);
                 CUDA_CHECK(cudaStreamEndCapture(st, &g));
                 CUDA_CHECK(cudaGraphInstantiate(&gx, g, 0));
             };
@@ -1236,7 +1266,7 @@ int main(int argc, char** argv) {
             cudaGraph_t graph;
             cudaGraphExec_t exec;
             CUDA_CHECK(cudaStreamBeginCapture(st, cudaStreamCaptureModeGlobal));
-            model.emit_step(st, bsz, kval, wb, 1, lcd_w, model.expected_step_iris_crc, 0);
+            model.emit_step(st, bsz, kval, wb, 1, lcd_w, model.expected_step_iris_fmix32, 0);
             CUDA_CHECK(cudaStreamEndCapture(st, &graph));
             CUDA_CHECK(cudaGraphInstantiate(&exec, graph, 0));
 
@@ -1272,7 +1302,7 @@ int main(int argc, char** argv) {
                 std::vector<int32_t> htok(1, BOS_TOKEN_ID);
                 CUDA_CHECK(cudaMemcpy(model.d_tok_ids, htok.data(), sizeof(int32_t), cudaMemcpyHostToDevice));
                 CUDA_CHECK(cudaStreamBeginCapture(st, cudaStreamCaptureModeGlobal));
-                model.emit_step(st, 1, 1, wb, 1, 0.0f, model.expected_step_iris_crc, 0);
+                model.emit_step(st, 1, 1, wb, 1, 0.0f, model.expected_step_iris_fmix32, 0);
                 CUDA_CHECK(cudaStreamEndCapture(st, &g));
                 CUDA_CHECK(cudaGraphInstantiate(&gx, g, 0));
             };
@@ -1329,7 +1359,7 @@ int main(int argc, char** argv) {
 
             HoloSphereRazorCanary64 hcan{};
             CUDA_CHECK(cudaMemcpy(&hcan, model.d_can, sizeof(hcan), cudaMemcpyDeviceToHost));
-            if (evaluate_canary_watchdog(hcan, model.expected_step_iris_crc, true) != WatchdogAction::CONTINUE) {
+            if (evaluate_canary_watchdog(hcan, model.expected_step_iris_fmix32, true) != WatchdogAction::CONTINUE) {
                 std::fprintf(stderr, "SAFE_HALT: canary watchdog failed in interleaved wb NVML\n");
                 std::exit(3);
             }
@@ -1347,7 +1377,7 @@ int main(int argc, char** argv) {
             cudaGraph_t graph;
             cudaGraphExec_t exec;
             CUDA_CHECK(cudaStreamBeginCapture(st, cudaStreamCaptureModeGlobal));
-            model.emit_step(st, bsz, kval, wb, 1, lcd_w, model.expected_step_iris_crc, 0);
+            model.emit_step(st, bsz, kval, wb, 1, lcd_w, model.expected_step_iris_fmix32, 0);
             CUDA_CHECK(cudaStreamEndCapture(st, &graph));
             CUDA_CHECK(cudaGraphInstantiate(&exec, graph, 0));
 
@@ -1376,7 +1406,7 @@ int main(int argc, char** argv) {
 
             HoloSphereRazorCanary64 hcan{};
             CUDA_CHECK(cudaMemcpy(&hcan, model.d_can, sizeof(hcan), cudaMemcpyDeviceToHost));
-            if (evaluate_canary_watchdog(hcan, model.expected_step_iris_crc, true) != WatchdogAction::CONTINUE) {
+            if (evaluate_canary_watchdog(hcan, model.expected_step_iris_fmix32, true) != WatchdogAction::CONTINUE) {
                 std::fprintf(stderr, "SAFE_HALT: canary watchdog failed in arm %s\n", arm_name);
                 std::exit(3);
             }

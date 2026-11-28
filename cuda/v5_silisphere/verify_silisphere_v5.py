@@ -387,13 +387,38 @@ def verify_verdict_and_hf_receipt(root: Path, spec: Dict[str, Any], verdict: Dic
     require_ok(verdict.get("spec_sha256") == spec_sha, "SPEC_SHA_MISMATCH", f"verdict={verdict.get('spec_sha256')} actual={spec_sha}")
     require_ok(verdict["metrics"].get("spec_sha256") == spec_sha, "METRICS_SPEC_SHA_MISMATCH", "metrics spec_sha256 mismatch")
 
-    anc = spec.get("immutable_anchors", {})
-    if "architecture_doc_sha256" in anc:
-        arch_sha = hashlib.sha256(read_regular_bytes_safe(root, "cuda/v5_silisphere/ARCHITECTURE_SILISPHERE_V5.md")).hexdigest()
-        require_ok(anc["architecture_doc_sha256"] == arch_sha, "ARCH_DOC_SHA_MISMATCH", f"{anc['architecture_doc_sha256']} != {arch_sha}")
-    if "v5_modeling_sha256" in anc:
-        mod_sha = hashlib.sha256(read_regular_bytes_safe(root, "cuda/v5_silisphere/modeling_silisphere_v5.py")).hexdigest()
-        require_ok(anc["v5_modeling_sha256"] == mod_sha, "MODELING_SHA_MISMATCH", f"{anc['v5_modeling_sha256']} != {mod_sha}")
+    anc = spec.get("immutable_anchors")
+    require_ok(isinstance(anc, dict), "MISSING_IMMUTABLE_ANCHORS", "spec.immutable_anchors must be a dict")
+    req_str_anchors = (
+        "corpus_id",
+        "manifest_sha256",
+        "train_bin_sha256",
+        "eval_bin_sha256",
+        "corpus_manifest_pin_sha256",
+        "v4_ckpt_sha256",
+        "v4_config_sha256",
+        "v4_safetensors_sha256",
+        "v4_receipt_sha256",
+        "architecture_doc_sha256",
+        "v5_modeling_sha256",
+        "reused_v5_safetensors_sha256",
+    )
+    for ak in req_str_anchors:
+        val = anc.get(ak)
+        require_ok(isinstance(val, str) and len(val) > 0, "MISSING_IMMUTABLE_ANCHOR", f"immutable_anchors.{ak} required")
+    for ak in ("train_bytes", "eval_bytes"):
+        val = anc.get(ak)
+        require_ok(isinstance(val, int) and val > 0, "MISSING_IMMUTABLE_ANCHOR", f"immutable_anchors.{ak} required")
+
+    arch_sha = hashlib.sha256(read_regular_bytes_safe(root, "cuda/v5_silisphere/ARCHITECTURE_SILISPHERE_V5.md")).hexdigest()
+    require_ok(anc["architecture_doc_sha256"] == arch_sha, "ARCH_DOC_SHA_MISMATCH", f"{anc['architecture_doc_sha256']} != {arch_sha}")
+    mod_sha = hashlib.sha256(read_regular_bytes_safe(root, "cuda/v5_silisphere/modeling_silisphere_v5.py")).hexdigest()
+    require_ok(anc["v5_modeling_sha256"] == mod_sha, "MODELING_SHA_MISMATCH", f"{anc['v5_modeling_sha256']} != {mod_sha}")
+
+    iris_spec = spec.get("iris_spec")
+    require_ok(isinstance(iris_spec, dict), "MISSING_IRIS_SPEC", "spec.iris_spec required")
+    require_ok(iris_spec.get("header_and_payload_alg") == "ieee-crc32-0xedb88320", "IRIS_SPEC_HDR_ALG", str(iris_spec))
+    require_ok(iris_spec.get("device_runtime_alg") == "murmur3-fmix32-sum-xor", "IRIS_SPEC_DEV_ALG", str(iris_spec))
 
     gates = rederive_gates_pure_q(spec, verdict["metrics"])
     require_ok(gates == verdict.get("gates"), "GATE_REDERIVATION_MISMATCH", f"{gates} != {verdict.get('gates')}")
@@ -403,20 +428,57 @@ def verify_verdict_and_hf_receipt(root: Path, spec: Dict[str, Any], verdict: Dic
     require_ok(gates["g4_nvml_perf_energy"] is False, "G4_HONEST_SPEEDUP", "Expected G4=False on honest 3.919x B=16 speedup")
     require_ok(gates["status"] == "FAIL_GATE_WOODBURY_AND_B16_SPEEDUP", "STATUS_MISMATCH", str(gates))
 
-    # Cross-check report inequality consistency (H1)
+    # Cross-check report inequality consistency (H1) & truthful wording (R2-H1, R2-L4)
     rep_txt = read_regular_bytes_safe(root, "receipts/v5_silisphere/silisphere_v5_report.md").decode("utf-8")
     require_ok("3.245% > 3.000%" in rep_txt and "<= 3.000% (FAIL)" not in rep_txt, "REPORT_WB_INEQ_ERR", "H1 woodbury inequality mismatch")
     require_ok("3.92x < 4.00x" in rep_txt and ">= 4.00x (FAIL)" not in rep_txt, "REPORT_SPD_INEQ_ERR", "H1 speedup inequality mismatch")
+    require_ok("33,280 B" in rep_txt and "zero HBM input/output vocab tables" not in rep_txt, "REPORT_HBM_PHRASE_ERR", "R2-L4 HBM phrasing mismatch")
+    require_ok("coarse_cudaMemGetInfo_delta_1k_steps" in rep_txt and "dynamic_alloc_1k_steps" not in rep_txt, "REPORT_ALLOC_PHRASE_ERR", "R2-L4 alloc phrasing mismatch")
+    require_ok("Murmur3-fmix32" in rep_txt, "REPORT_IRIS_PHRASE_ERR", "R2-H1 IRIS digest phrasing missing")
 
-    # Cross-check HF receipt arms, quality, & SHA256s against verdict
+    # Cross-check HF receipt status, gates, thresholds, IRIS fields, arms, quality, & SHA256s against verdict (R2-M1, R2-H1)
     stg = verdict["metrics"]["staging"]
+    require_ok(hf_rcpt.get("status") == gates["status"], "HF_STATUS_MISMATCH", f"{hf_rcpt.get('status')} != {gates['status']}")
+    require_ok(hf_rcpt.get("overall_pass") is gates["overall_pass"], "HF_OVERALL_PASS_MISMATCH", str(hf_rcpt.get("overall_pass")))
+    require_ok(hf_rcpt.get("gates") == gates, "HF_GATES_MISMATCH", f"{hf_rcpt.get('gates')} != {gates}")
     require_ok(hf_rcpt.get("model_safetensors_sha256") == stg["safetensors_sha256"], "HF_SAFETENSORS_SHA_MISMATCH", "mismatch")
+    require_ok(hf_rcpt.get("model_safetensors_bytes") == stg["safetensors_bytes"], "HF_SAFETENSORS_BYTES_MISMATCH", "mismatch")
     require_ok(hf_rcpt.get("slhs_sha256") == stg["slhs_sha256"], "HF_SLHS_SHA_MISMATCH", "mismatch")
+    require_ok(hf_rcpt.get("slhs_bytes") == stg["slhs_bytes"], "HF_SLHS_BYTES_MISMATCH", "mismatch")
+    require_ok("iris_step_device_crc32" not in hf_rcpt, "HF_LEGACY_IRIS_CRC32_KEY", "deprecated key iris_step_device_crc32 forbidden")
+    require_ok(hf_rcpt.get("iris_device_digest_alg") == "murmur3-fmix32-sum-xor", "HF_IRIS_ALG_MISMATCH", str(hf_rcpt.get("iris_device_digest_alg")))
+    require_ok(isinstance(hf_rcpt.get("iris_golden_crc32"), str) and bool(re.fullmatch(r"0x[0-9a-f]{8}", hf_rcpt["iris_golden_crc32"])), "HF_IRIS_GOLDEN_BAD", str(hf_rcpt.get("iris_golden_crc32")))
+    require_ok(isinstance(hf_rcpt.get("iris_step_device_fmix32"), str) and bool(re.fullmatch(r"0x[0-9a-f]{8}", hf_rcpt["iris_step_device_fmix32"])), "HF_IRIS_FMIX32_BAD", str(hf_rcpt.get("iris_step_device_fmix32")))
     require_ok(hf_rcpt.get("arms") == verdict["metrics"]["sm86_bench"]["arms"], "HF_ARMS_MISMATCH", "mismatch")
     require_ok(
         abs(_to_q(hf_rcpt.get("held_out_t8192_bpb")) - _to_q(verdict["metrics"]["quality_and_quant"]["final_v5_t8192_bpb"])) <= Fraction(1, 100000),
         "HF_BPB_MISMATCH",
         "held_out_t8192_bpb mismatch",
+    )
+    require_ok(
+        abs(_to_q(hf_rcpt.get("v4_baseline_t8192_bpb")) - _to_q(verdict["metrics"]["quality_and_quant"]["v4_t8192_bpb"])) <= Fraction(1, 100000),
+        "HF_V4_BPB_MISMATCH",
+        "v4_baseline_t8192_bpb mismatch",
+    )
+    require_ok(
+        abs(_to_q(hf_rcpt.get("woodbury_overhead_pct")) - _to_q(verdict["metrics"]["sm86_bench"]["woodbury_overhead_pct"])) <= Fraction(1, 100000),
+        "HF_WB_OVERHEAD_MISMATCH",
+        "woodbury_overhead_pct mismatch",
+    )
+    require_ok(
+        _to_q(hf_rcpt.get("woodbury_overhead_pct_max")) == _to_q(spec["gates"]["woodbury_overhead_pct_max"]),
+        "HF_WB_CAP_MISMATCH",
+        "woodbury_overhead_pct_max mismatch",
+    )
+    require_ok(
+        abs(_to_q(hf_rcpt.get("b16_speedup_vs_b1")) - _to_q(verdict["metrics"]["sm86_bench"]["b16_speedup_vs_b1"])) <= Fraction(1, 100000),
+        "HF_B16_SPEEDUP_MISMATCH",
+        "b16_speedup_vs_b1 mismatch",
+    )
+    require_ok(
+        _to_q(hf_rcpt.get("b16_speedup_min")) == _to_q(spec["gates"]["b16_speedup_min"]),
+        "HF_B16_MIN_MISMATCH",
+        "b16_speedup_min mismatch",
     )
 
     # Pure-Q cross-check of woodbury_overhead_pct and b16_speedup_vs_b1

@@ -5,9 +5,9 @@
   "nvcc_version": "13.4.92",
   "compile_flags": "-O3 -std=c++20 -arch=sm_86 --Werror all-warnings -Xcompiler -Wall,-Wextra,-Werror -Xptxas -v",
   "source_sha256": {
-    "silisphere_v5_arena.hpp": "e5da683cf6cbb0d4e812c424fefa85d262448b19b981309a2ad0f5127f27b6d8",
-    "silisphere_v5_kernels_sm86.cu": "a2fb06a83000aa98c58f6383fe0a12458924a466f5840d78974504da87bac710",
-    "silisphere_v5_bench_sm86.cu": "52137631cf3f00d55021da75e985db233783fd4981876a645124a84dae608ea7"
+    "silisphere_v5_arena.hpp": "266d91c2d23544cc5c67aba8dcaf678ce9df9935942b5c98372d26594a0e79ce",
+    "silisphere_v5_kernels_sm86.cu": "4b121ec2239656bcdd4d031bba382918ee5dafc444e413f777c85f3242ddee57",
+    "silisphere_v5_bench_sm86.cu": "1fa626afb82058d66d1a80b10031eb3483d00080f1964a4316acb87af765d01f"
   },
   "bench_kernels": 14,
   "bench_max_reg": 40,

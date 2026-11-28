@@ -15,9 +15,15 @@
     "v4_config_sha256": "3dcd938395dbd7083a9aecd7d9745cff813d8e8ce618fd88870bd74d450fc741",
     "v4_safetensors_sha256": "aaf36f6772d39a3527055fe66170181cb3826c44246be787d04e23c34b8783d3",
     "v4_receipt_sha256": "b59eac61f618271963eaaeaa8f36b01748f482dce2a4d4b9d4cb5edbdd296a15",
-    "architecture_doc_sha256": "34aaa82ac906bcf43b2fc37ea5674e51c6a250380679b2335ea72d9bffa1989c",
-    "v5_modeling_sha256": "cc0c7edba4b006a47a2354bbb23fe18e177e0d5a672da4fde709764553ac0e49",
+    "architecture_doc_sha256": "bf89e0ee3b72d6afa11f20e190c58c2f611c5d667d08bef53aa9c7d9dc8cd07b",
+    "v5_modeling_sha256": "47e064123d4cbaeb25c60ffe5817716e7b167af1c53cc86a594415c954ef2e03",
     "reused_v5_safetensors_sha256": "d17227a1b341a7a83fd862b3b1892f2d074ade58343f842061a1b1b8defee30f"
+  },
+  "iris_spec": {
+    "header_and_payload_alg": "ieee-crc32-0xedb88320",
+    "device_runtime_alg": "murmur3-fmix32-sum-xor",
+    "iris_golden_crc32": "0x9c1b7a3f",
+    "iris_step_device_fmix32": "0xdfaf7365"
   },
   "model_config": {
     "d_model": 512,
