@@ -1,0 +1,140 @@
+{
+  "anchors": {
+    "v4_t8192_bpb": 2.741195,
+    "v5_b16_speedup_vs_b1": 3.919488,
+    "v5_t8192_bpb": 2.735044,
+    "v5_t8192_ppl": 6.657791,
+    "v5_woodbury_overhead_pct": 3.245016
+  },
+  "architecture": {
+    "architectures": [
+      "HoloSphereV6ForCausalLM",
+      "SiliSphereForCausalLM"
+    ],
+    "bos_token_id": 256,
+    "byte_conv_kernel": 4,
+    "chunk_size": 32,
+    "clifford_hopf_lift": true,
+    "d16_sign_mask": 26970,
+    "d_ff": 800,
+    "d_model": 512,
+    "dca_k": 2,
+    "dca_non_bypass_floor": 0.05,
+    "eos_token_id": 257,
+    "goodfire_rms_thresh": 8.0,
+    "had_mode": 1,
+    "had_transform": "had16_3_d_h16",
+    "input_vocab_size": 260,
+    "mesanet_gamma_cap": true,
+    "model_type": "holosphere_v6",
+    "monarch2_right_rotor": true,
+    "n_heads": 16,
+    "n_layers": 6,
+    "packed_a16_layers": 54,
+    "pad_token_id": 258,
+    "total_a16_blocks": 936960,
+    "two_sided_quat_rope": true,
+    "unk_token_id": 259,
+    "v_ring_slots": 8,
+    "vocab_size": 256,
+    "wb_alpha_init": 0.25,
+    "wb_rank": 4
+  },
+  "corpus": {
+    "cal_tail_bytes": 65536,
+    "corpus_id": "holosphere-v3-flagship-corpus",
+    "eval_sha256": "31fd132d888a21ecebe9e907b6c4b82e3e68e42b5a29e2839584447dcca631a0",
+    "eval_t8192_chunks": 16,
+    "eval_t8192_tail_tokens": 1024,
+    "manifest_sha256": "a05e415f7d33ef32376ff3d9da1eede0e3f561b64094b5b91147b2696a99e9d4",
+    "strict_doc_overlap_count": 0,
+    "train_sha256": "528c6c792d2a563d82d21ce213b26209441b39fa5e76b8595607bab2ca853b7b"
+  },
+  "created_utc": "2026-11-30T07:45:00Z",
+  "immutable_anchors": {
+    "bos_token_id": 256,
+    "had_mode": 1,
+    "input_vocab_size": 260,
+    "nvml_hz_max": 500.0,
+    "nvml_hz_min": 95.0,
+    "nvml_window_s": 1.6,
+    "require_asan_ubsan_clean": true,
+    "require_root_config_json": true,
+    "require_zero_internal_ids_in_staging": true,
+    "require_zero_spill_sass": true,
+    "vocab_size": 256
+  },
+  "kill_gates": {
+    "gate_1_quality_ortho_and_v3_v6_cosine": {
+      "bootstrap_p_max": 0.01,
+      "final_v6_t8192_bpb_max": 2.68,
+      "final_v6_t8192_ppl_max": 6.41,
+      "max_offdiag_dot": 0,
+      "require_v3_and_v6_cosine_telemetry": true,
+      "unique_input_vectors": 260,
+      "v5_improvement_bpb_min": 0.055
+    },
+    "gate_2_parity_secded_iris_and_sass": {
+      "b16_k1_top1_exact": "256/256",
+      "b1_k1_top1_exact": "32/32",
+      "bos_oob_batch_trap_required": 1,
+      "iris_trap_required": 1,
+      "max_ldl_stl": 0,
+      "max_local_bytes": 0,
+      "max_regs_per_kernel": 48,
+      "max_spill_bytes": 0,
+      "max_stack_bytes": 0,
+      "parity_max_abs_err_max": 0.0005,
+      "secded_b16_sec_required": 4,
+      "secded_b1_sec_required": 3,
+      "secded_ded_required": 3,
+      "secded_ecc_sec_required": 1,
+      "syndrome_errors_max": 0
+    },
+    "gate_3_woodbury_and_b16_imma_speedup": {
+      "b16_speedup_vs_b1_min": 4.5,
+      "cayley_norm_drift_max": 1e-06,
+      "dynamic_alloc_1k_bytes_max": 0,
+      "woodbury_norm_drift_max": 1e-06,
+      "woodbury_overhead_pct_max": 2.5
+    },
+    "gate_4_throughput_vram_and_100hz_nvml": {
+      "b16_wb1_toks_min": 16500.0,
+      "b1_wb1_toks_min": 3500.0,
+      "nvml_hz_min": 95.0,
+      "peak_infer_vram_gib_max": 0.5,
+      "peak_train_vram_gib_max": 3.5,
+      "require_telemetry_complete": true,
+      "unknown_throttle_bits_max": 0
+    },
+    "gate_5_hygiene_r5_staging_and_dryrun": {
+      "r5_controls_min": 35,
+      "require_root_config_json": true,
+      "require_staging_receipt_parity": true,
+      "require_zero_track_hygiene_violations": true
+    }
+  },
+  "license": "apache-2.0",
+  "schema": "silisphere.v6.spec.v1",
+  "target_github_repo": "Moissanite-Labs/holosphere",
+  "target_hf_repo": "ahrazzle/SiliSphere-2.0",
+  "title": "SiliSphere-2.0 (HoloSphere-V6 15M): From-Scratch Had.16.3*D*H_16 STE QAT + p_L*q*p_R + Clifford-Hopf Monarch-2 + MesaNet Gamma Cap + 2-DCA k=2 + Fused Woodbury + Transposed IMMA.16832 sm_86",
+  "training": {
+    "batch_size": 4,
+    "cayley_t": 0.25,
+    "from_scratch": true,
+    "gumbel_temp": 0.05,
+    "min_lr_frac": 0.1,
+    "peak_lr": 0.0012,
+    "s_eta": 0.15,
+    "s_gamma_beta_coef": 0.0025,
+    "s_gamma_cap_coef": 0.9975,
+    "s_gamma_default": 0.92,
+    "seed": 235026,
+    "seq_len": 8192,
+    "steps": 1200,
+    "total_tokens": 39321600,
+    "warmup_frac": 0.08,
+    "weight_decay": 0.01
+  }
+}
