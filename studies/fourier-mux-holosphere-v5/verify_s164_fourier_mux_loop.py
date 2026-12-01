@@ -491,12 +491,16 @@ def validate_lean_axiom_stdout(stdout_text: str) -> dict[str, Any]:
 
 def default_live_lean_runner(track_dir: Path) -> dict[str, Any]:
     home = os.environ.get("HOME", "")
+    existing_path = os.environ.get("PATH", "")
     path_parts = [
-        os.fspath(Path(home).joinpath(".local", "bin")),
-        os.fspath(Path(home).joinpath(".elan", "bin")),
-        "/usr/local/bin",
-        "/usr/bin",
-        "/bin",
+        p for p in (
+            existing_path,
+            os.fspath(Path(home).joinpath(".local", "bin")),
+            os.fspath(Path(home).joinpath(".elan", "bin")),
+            "/usr/local/bin",
+            "/usr/bin",
+            "/bin",
+        ) if p != ""
     ]
     env = {
         "PATH": ":".join(path_parts),

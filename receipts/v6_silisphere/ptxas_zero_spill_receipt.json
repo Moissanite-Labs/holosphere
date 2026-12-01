@@ -1,0 +1,53 @@
+{
+  "bench": {
+    "cuobj_entries": 17,
+    "cuobj_max_reg": 40,
+    "ldl_stl": 0,
+    "max_local_bytes": 0,
+    "max_reg_cap": 40,
+    "max_spill_bytes": 0,
+    "max_stack_bytes": 0,
+    "pass": true,
+    "ptx_entries": 17,
+    "ptx_max_reg": 40
+  },
+  "max_regs_gate": 40,
+  "obj": {
+    "cuobj_entries": 17,
+    "cuobj_max_reg": 40,
+    "ldl_stl": 0,
+    "max_local_bytes": 0,
+    "max_reg_cap": 40,
+    "max_spill_bytes": 0,
+    "max_stack_bytes": 0,
+    "pass": true,
+    "ptx_entries": 17,
+    "ptx_max_reg": 40
+  },
+  "schema": "silisphere.v6.ptxas_zero_spill.v1",
+  "so": {
+    "cuobj_entries": 17,
+    "cuobj_max_reg": 40,
+    "ldl_stl": 0,
+    "max_local_bytes": 0,
+    "max_reg_cap": 40,
+    "max_spill_bytes": 0,
+    "max_stack_bytes": 0,
+    "pass": true,
+    "ptx_entries": 17,
+    "ptx_max_reg": 40
+  },
+  "train_ext": {
+    "cuobj_entries": 4,
+    "cuobj_max_reg": 128,
+    "ldl_stl": 0,
+    "max_local_bytes": 0,
+    "max_reg_cap": 128,
+    "max_spill_bytes": 0,
+    "max_stack_bytes": 0,
+    "pass": true,
+    "ptx_entries": 4,
+    "ptx_max_reg": 128
+  },
+  "zero_spill_verified": true
+}

@@ -45,12 +45,14 @@ jobs:
         run: |
           python3 -I -B holosphere/benchmarks/prereg_s114_suite.py --cpu-preflight --json
           python3 -I -B holosphere/kernels/ptxas_check.py --verify-receipts --json
-      - name: Verify 51-theorem Lean 4.36.0 certificate envelope (static R13b + replay)
+      - name: Verify Lean 4.36.0 certificate envelopes (51-theorem core + LoopCDStrang + FourierMux)
         env:
           CUDA_VISIBLE_DEVICES: ""
           PYTHONDONTWRITEBYTECODE: "1"
         run: |
           python3 -I -B lean/verify_holosphere_lean.py --check --json
+          python3 -I -B lean/loopcd_strang/verify_loopcd_strang.py --check
+          python3 -I -B studies/fourier-mux-holosphere-v5/verify_s164_fourier_mux_loop.py --check --json
 
   verify-lean-51:
     runs-on: ubuntu-latest
@@ -96,6 +98,10 @@ jobs:
           lean --version | grep -Fq "version 4.36.0,"
           python3 -I -B lean/verify_holosphere_lean.py --check --json
           python3 -I -B lean/verify_holosphere_lean.py --verify-all-lean --json
+          python3 -I -B lean/loopcd_strang/verify_loopcd_strang.py --check --live-lean
+          python3 -I -B studies/fourier-mux-holosphere-v5/verify_s164_fourier_mux_loop.py --check --json --live-lean
           for flags in "-I -B" "-I -O -B" "-I -B -W error"; do
             python3 $flags lean/test_holosphere_lean_r5.py
+            python3 $flags lean/loopcd_strang/verify_loopcd_strang.py --check
+            python3 $flags studies/fourier-mux-holosphere-v5/test_s164_fourier_mux_loop_r5.py
           done

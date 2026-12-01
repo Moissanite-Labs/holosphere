@@ -363,14 +363,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.check:
         if new_html == html:
             total = sum(len(re.findall(r"(?m)^theorem p", s["code"])) for s in suites.values())
+            payload_canon = json.dumps(suites, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
+            payload_sha = hashlib.sha256(payload_canon).hexdigest()
             print(
-                f"OK: {html_path} LEAN_SUITES block is up to date "
-                f"({len(suites)} suites, {total} theorem statements)"
+                f"OK: LEAN_SUITES block is up to date "
+                f"({len(suites)} suites, {total} theorem statements, payload_sha256={payload_sha})"
             )
             return 0
         print(
-            f"DRIFT: the LEAN_SUITES block in {html_path} differs from what "
-            f"scripts/gen_lean_viewer.py would generate from {lean_dir}; "
+            "DRIFT: the LEAN_SUITES block differs from what "
+            "scripts/gen_lean_viewer.py would generate; "
             "run `python3 scripts/gen_lean_viewer.py` to regenerate",
             file=sys.stderr,
         )
