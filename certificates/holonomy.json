@@ -1,0 +1,102 @@
+{
+  "algebra": {
+    "associativity_basis_triples": 64,
+    "commutator": [
+      -1,
+      0,
+      0,
+      0
+    ],
+    "composition_grid": 100,
+    "determinant_grid": 84,
+    "fiber_checks": 3584,
+    "fiber_grid": 30,
+    "rational_phases": 16,
+    "rational_points": 224,
+    "stereo_grid": 35
+  },
+  "codes": {
+    "2I": {
+      "covering_cosine_squared": "(7+3*sqrt(5))/16",
+      "deep_hole_sites": [
+        0,
+        96,
+        98,
+        104
+      ],
+      "dot_multiplicities_per_site": {
+        "(1+sqrt(5))/4": 12,
+        "(sqrt(5)-1)/4": 12,
+        "-(1+sqrt(5))/4": 12,
+        "-(sqrt(5)-1)/4": 12,
+        "-1": 1,
+        "-1/2": 20,
+        "0": 30,
+        "1": 1,
+        "1/2": 20
+      },
+      "facet_shape": "tetrahedron",
+      "facets": 600,
+      "largest_distinct_dot": "(1+sqrt(5))/4",
+      "ordered_products": 14400,
+      "packing_optimality": {
+        "max_sites_at_bound": 120,
+        "polynomial_degree": 17,
+        "scope": "all"
+      },
+      "sites": 120,
+      "vertices_per_voronoi_cell": 20,
+      "voronoi_cell_shape": "dodecahedron",
+      "voronoi_cells": 120
+    },
+    "2T": {
+      "covering_cosine_squared": "1/2",
+      "deep_hole_sites": [
+        0,
+        2,
+        8,
+        9,
+        10,
+        11
+      ],
+      "dot_multiplicities_per_site": {
+        "-1": 1,
+        "-1/2": 8,
+        "0": 6,
+        "1": 1,
+        "1/2": 8
+      },
+      "facet_shape": "octahedron",
+      "facets": 24,
+      "largest_distinct_dot": "1/2",
+      "ordered_products": 576,
+      "packing_optimality": {
+        "lines": 12,
+        "projector_dimension": 9,
+        "scope": "antipodal"
+      },
+      "sites": 24,
+      "vertices_per_voronoi_cell": 6,
+      "voronoi_cell_shape": "octahedron",
+      "voronoi_cells": 24
+    }
+  },
+  "schema": "holosphere.exact.v1",
+  "transport": {
+    "octant_norm_squared": 2,
+    "octant_numerator": [
+      1,
+      1,
+      0,
+      0
+    ],
+    "rational_phase": [
+      "4/5",
+      "3/5",
+      "0",
+      "0"
+    ],
+    "right_triangles": 42,
+    "translated_octants": 6
+  }
+}
