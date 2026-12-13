@@ -13,11 +13,13 @@ enum { LIMBS = 96, BASE = 1000000000, STEPS = 64, PATHS = 5, CLASSES = 10 };
 static const int grids[] = {16, 64, 256};
 static const int scales[] = {4, 6, 5, 7, 4, 5, 6, 5};
 
+static _Noreturn void reject(const char *message) {
+    fprintf(stderr, "rejected: %s\n", message);
+    exit(EXIT_FAILURE);
+}
+
 static void check(bool ok, const char *message) {
-    if (!ok) {
-        fprintf(stderr, "rejected: %s\n", message);
-        exit(EXIT_FAILURE);
-    }
+    if (!ok) reject(message);
 }
 
 static I add(I a, I b) {
@@ -411,7 +413,7 @@ static int mutants(Cursor *r, char *line, Input a, const State *prev) {
     int count = 0;
     for (int i = 0; i < CLASSES; ++i) {
         char *p = r->mark[i];
-        check(p != NULL, "mutant field");
+        if (!p) reject("mutant field");
         if (*p == '-') ++p;
         while (p[1] >= '0' && p[1] <= '9') ++p;
         char save = *p;
@@ -530,7 +532,7 @@ int main(int argc, char **argv) {
     check(argc == 1, "usage: cayley [--bench]");
     check(nearest(1,2) == 0 && nearest(3,2) == 2 && nearest(-5,2) == -2, "ties to even");
     FILE *file = fopen("certificate.json", "rb");
-    check(file != NULL, "open");
+    if (!file) reject("open");
     char line[16384];
     check(fgets(line, sizeof line, file) && !strcmp(line, "{\"probes\":[\n"), "header");
     size_t count = sizeof probes / sizeof *probes;
