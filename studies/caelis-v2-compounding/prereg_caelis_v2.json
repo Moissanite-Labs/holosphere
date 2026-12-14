@@ -1,0 +1,53 @@
+{
+  "study": "caelis-v2-ancestry-compounding",
+  "date_utc": "2026-12-14",
+  "ancestry_parent": {
+    "repo_id": "ahrazzle/caelis-v1",
+    "commit_sha": "88efa4facc68c3401d5384920265330a03f58f19",
+    "safetensors_sha256": "21c18a41948060ecd0e7fe5614118c9e7aaf28ec3a1f0c3f3fa97da1cb908169",
+    "trainable_params": 174999,
+    "state_dict_keys": 109
+  },
+  "compounded_architecture": {
+    "model_class": "CaelisV2Model",
+    "upgrades": [
+      "Zero-Cholesky Faddeev-LeVerrier O(N d^2) resolvent and elementary symmetric invariants eliminating O(N^3) eigvalsh and (B, L, L, L) tensor materialization",
+      "SO(4) chiral signed 4-volume covariant lift (exact SO(4) x R_{>0} x S_N invariance with mirror reflection discrimination)",
+      "SU(2) rational Cayley quaternion transport and Schmitt-Cayley dual-threshold hysteresis guard",
+      "Zero-gated pre-edge node injection and chorded 3-body closing-edge gate preserving 109/109 step-0 parent weight transfer"
+    ]
+  },
+  "datasets": {
+    "data_seed": 202612,
+    "E1": {"n_train": 640, "n_val": 160, "n_ood": 320, "metric": "OOD radix/symbol-permutation accuracy"},
+    "E2": {"n_train": 640, "n_val": 160, "n_ood": 320, "metric": "OOD O(4)+scale+radial-warp accuracy (v1 lift for v1 vs Zero-Cholesky v2 lift for v2)"},
+    "E3": {"n_train": 640, "n_val": 160, "n_ood": 320, "metric": "OOD S_6+monotone-warp signed-balance accuracy"},
+    "E4": {"quotient_safe_s4_permutations": 24, "feature_scrambled_seeds": 16, "expected_chance": 0.25},
+    "E5": {
+      "witness": "24-cell S^3(Q) 8-point pair A=(0,1,2,4,8,11,14,16) vs B=(0,1,2,4,8,9,14,18) with mirror classes",
+      "n_train": 1280,
+      "n_val": 320,
+      "n_ood": 640,
+      "sigma_train": 0.012,
+      "sigma_val": 0.015,
+      "sigma_ood": 0.015,
+      "ood_gauge": "Haar SO(4) x scale [1e-3,1e-1] U [10,1e3] x S_8 permutation"
+    }
+  },
+  "seeds": [101, 202, 303],
+  "compute_budget": {
+    "hardware": "l4x1",
+    "rate_usd_per_hour": 0.80,
+    "timeout_minutes": 25,
+    "hard_cap_usd": 2.50,
+    "fail_closed": true
+  },
+  "go_no_go_gates": {
+    "G1_ancestry_e1_e3": "Unified Caelis-v2 matches or exceeds downloaded ahrazzle/caelis-v1 on E1, E2, E3 OOD accuracy (no regression > 0.005 on any task, mean >= v1 mean)",
+    "G2_e4_nulls": "Quotient-safe 24-permutation S_4 OOD null mean == 0.2500 (+/- 0.005) and 16-seed feature-scrambled OOD null in [0.18, 0.32]",
+    "G3_e5_breakthrough": "Caelis-v2 achieves >= 0.92 4-class OOD accuracy on E5 (p < 1e-20 vs 0.25 chance) while TwoBodyGramBaseline <= 0.32 and O(4)-invariant Caelis-v1 <= 0.56",
+    "G4_zero_cholesky_and_speed": "0% failure rate and FL residual < 1e-12 on 200 rank-deficient/near-singular clouds (vs 100% raw Cholesky failure on rank-1/rank-2/duplicate), plus verified large-N speedup & memory reduction over v1",
+    "G5_schmitt_cayley": "Deterministic 16 -> 1 chatter suppression, exact dwell-3, >= 3x noisy chatter reduction, quaternion unit-norm error < 1e-12",
+    "G6_cold_reload_and_nvml": "Uploaded-shard cold reload logit parity delta == 0.000000 and real >=10 Hz NVML power/energy telemetry with disclaimer and complete SHA256SUMS"
+  }
+}
