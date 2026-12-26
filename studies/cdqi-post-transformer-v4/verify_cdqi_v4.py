@@ -16,7 +16,7 @@ Proves and stress-tests:
   Suite 4: One-layer token-stream induction (1x -> 4x -> 8x OOD), testing
            1-layer clean-room GMN Causal Delay-Simplex vs one-layer RoPE induction.
   Suite 5: Cross-silicon hardware stability: activation excess kurtosis, adversarial
-           post-norm ANE Q15.16 (32,767) headroom, 4-bit H_64 quantization simulated on CPU
+           post-norm Q15.16 (32,767) headroom, W4 with and without H64, FP16 prescaling
            (zero Peel2), and RepDS single-pass quantized representation denoising.
 """
 
@@ -31,6 +31,7 @@ import hashlib
 import json
 import math
 import random
+from collections import Counter
 from fractions import Fraction
 from typing import Any, Dict, List, Sequence, Tuple
 
@@ -115,9 +116,11 @@ def check_rational_certificate(cert: Dict[str, Any]) -> Tuple[ProofState, str]:
         row_blocks_sq = cert.get("row_blocks_sq")
         sqrt_witnesses = cert.get("sqrt_witnesses")
         claimed_bound = cert.get("claimed_bound")
+        bias = cert.get("abs_bias", Fraction(0))
         q15_limit = Fraction(32767, 1)
         if not (
             isinstance(g_max, Fraction)
+            and isinstance(bias, Fraction) and bias >= 0
             and isinstance(claimed_bound, Fraction)
             and isinstance(row_blocks_sq, list)
             and isinstance(sqrt_witnesses, list)
@@ -134,7 +137,7 @@ def check_rational_certificate(cert: Dict[str, Any]) -> Tuple[ProofState, str]:
                 return ProofState.FORGERY, "FORGED_SQRT_WITNESS"
             acc += q_w
         # Every 64-group output of CBNorm_64 strictly obeys ||z_b||_2 < 8 * g_max
-        true_bound = Fraction(8, 1) * g_max * acc
+        true_bound = Fraction(8, 1) * g_max * acc + bias
         if claimed_bound < true_bound:
             return ProofState.FORGERY, "UNDERSTATED_ROW_BOUND"
         if true_bound > q15_limit:
@@ -598,15 +601,15 @@ def build_hadamard_64(dtype: torch.dtype = torch.float32) -> torch.Tensor:
 H64_CPU = build_hadamard_64()
 
 
-def quant4_h64_group64(x: torch.Tensor) -> torch.Tensor:
-    """Native 4-bit symmetric group-64 Walsh-Hadamard quantizer (0 Peel2 repair)."""
+def quant4_group64(x: torch.Tensor, rotate: bool = True) -> torch.Tensor:
+    """Simulate symmetric four-bit weights, with optional rotation of each group."""
     orig_shape = x.shape
     xb = x.reshape(-1, 64)
-    xh = torch.matmul(xb, H64_CPU)
+    xh = xb @ H64_CPU if rotate else xb
     amax = xh.abs().amax(dim=-1, keepdim=True).clamp(min=1e-8)
     scale = amax / 7.0
     xq = torch.clamp(torch.round(xh / scale), -7.0, 7.0) * scale
-    xr = torch.matmul(xq, H64_CPU)
+    xr = xq @ H64_CPU if rotate else xq
     return xr.reshape(orig_shape)
 
 
@@ -678,11 +681,31 @@ class CBNorm64(nn.Module):
     def gain(self) -> torch.Tensor:
         return self.g_max * torch.tanh(self.raw_g)
 
-    def forward(self, x: torch.Tensor, repds_shrink: float = 1.0) -> torch.Tensor:
-        orig_shape = x.shape
-        xb = x.view(*orig_shape[:-1], -1, 64)
+    def forward(self, x: torch.Tensor, repds_shrink: float = 1.0, *, up=None) -> torch.Tensor:
+        if x.dtype == torch.float16:
+            # Each finite half operand is scaled BEFORE multiplication. The scale
+            # product may exceed 65504. Keep it and the reduction in FP32.
+            def prescale(t):
+                block = t.float().reshape(-1, 64)
+                scale = block.abs().amax(-1, keepdim=True)
+                scale = torch.where(scale == 0, 1.0, scale)
+                return block / scale, scale
+
+            xb, scale = prescale(x)
+            if up is not None:
+                _require(up.dtype == x.dtype and up.shape == x.shape, "mismatched gated operands")
+                ub, up_scale = prescale(up)
+                xb = xb * ub
+                scale = scale * up_scale
+            # Preserve the additive 1 even for small and zero products.
+            yb = xb * (scale * torch.rsqrt(1 + scale.square() * xb.square().mean(-1, keepdim=True)))
+            return (yb.reshape_as(x) * (self.gain().float() * repds_shrink)).half()
+
+        if up is not None:
+            x = x * up
+        xb = x.view(*x.shape[:-1], -1, 64)
         yb = xb * torch.rsqrt(1.0 + (xb * xb).mean(dim=-1, keepdim=True))
-        return yb.view(orig_shape) * (self.gain() * repds_shrink)
+        return yb.view_as(x) * (self.gain() * repds_shrink)
 
 
 class RMSNormStd(nn.Module):
@@ -749,6 +772,80 @@ def _init_linear_det(mod: nn.Linear, gen: torch.Generator) -> None:
         mod.weight.uniform_(-bound, bound, generator=gen)
         if mod.bias is not None:
             mod.bias.zero_()
+
+
+def pca_groups(keys: torch.Tensor) -> torch.Tensor:
+    """Median splits along each node's leading principal axis. Input is [N, d]."""
+    groups = torch.empty(len(keys), dtype=torch.long)
+    pending = [torch.arange(len(keys)).unsqueeze(0)]
+    count = 0
+    while pending:
+        # Batch all nodes of the same width at this level, including uneven splits.
+        nodes = pending.pop()
+        if nodes.size(1) <= 5:
+            groups[nodes] = torch.arange(count, count + len(nodes))[:, None]
+            count += len(nodes)
+            continue
+        x = keys[nodes]
+        x = x - x.mean(1, keepdim=True)
+        _, basis = torch.linalg.eigh(x.transpose(1, 2) @ x)
+        axis = basis[:, :, -1]
+        # Fix the arbitrary sign before splitting odd-sized nodes.
+        axis = axis * axis.gather(1, axis.abs().argmax(1, keepdim=True)).sign()
+        order = (x * axis[:, None]).sum(-1).argsort(dim=1, stable=True)
+        left, right = nodes.gather(1, order).tensor_split(2, dim=1)
+        if left.size(1) == right.size(1):
+            pending.append(torch.cat((left, right)))
+        else:
+            pending.extend((left, right))
+    _require(torch.bincount(groups).max() <= 5, "oversized PCA leaf")
+    return groups
+
+
+def control_groups(ids, occ, generator):
+    """Original overwrite/ID buckets and a permutation with identical occupancies."""
+    labels = (occ < -3).long() * 64 + ids
+    order = labels.argsort(stable=True)
+    _, counts = labels[order].unique_consecutive(return_counts=True)
+    starts = counts.cumsum(0) - counts
+    within = torch.arange(len(ids)) - starts.repeat_interleave(counts)
+    legacy = torch.empty_like(ids)
+    legacy[order] = (within % 16 == 0).long().cumsum(0) - 1
+    shuffled = legacy[torch.randperm(len(ids), generator=generator)]
+    _require(torch.equal(torch.bincount(legacy), torch.bincount(shuffled)), "unmatched ID null")
+    return {"time16": torch.arange(len(ids)) // 16, "legacy_id": legacy, "shuffled_id": shuffled}
+
+
+def screen(groups, k, q, occ, lag, gamma, sink, margin):
+    """One FP64 box/ball test per group. Check every member against its bound."""
+    sizes = torch.bincount(groups)
+    _require(sizes.min() > 0 and sizes.sum() == len(k), "invalid partition")
+
+    def reduce(x, op="amax"):
+        target = x.new_empty((len(sizes), *x.shape[1:]))
+        index = groups if x.ndim == 1 else groups[:, None].expand_as(x)
+        return target.scatter_reduce_(0, index, x, op, include_self=False)
+
+    scale = (reduce(k.abs().amax(1))[:, None] / 127).clamp_min(1e-8) * (1 + 1e-6)
+    lo = (reduce(k, "amin") / scale).floor().clamp(-127, 127) * scale
+    hi = (reduce(k) / scale).ceil().clamp(-127, 127) * scale
+    mid = (lo + hi) / 2
+    radius = reduce((k - mid[groups]).norm(dim=1)) * (1 + 1e-6)
+    half = torch.minimum(q.norm() * radius, ((hi - lo) / 2) @ q.abs())
+    center = gamma * (mid @ q) + reduce(occ) + reduce(lag)
+    upper = center + gamma * half
+    scores = gamma * (k @ q) + occ + lag
+    maxima = reduce(scores)
+    violations = int((~(maxima <= upper)).sum())
+    _require(violations == 0, f"{violations} cluster bound violations")
+    pivot = center.argmax()
+    cutoff = torch.maximum(sink, maxima[pivot]) - margin
+    skip = upper < cutoff
+    keep = ~skip[groups]
+    _require((scores[~keep] < cutoff).all(), "discarded score reaches cutoff")
+    counts = Counter(clusters=len(sizes), skipped_clusters=int(skip.sum()), entries=len(k),
+                     skipped_entries=int((~keep).sum()), violations=violations)
+    return keep, scores, counts
 
 
 class DirectKVModel(nn.Module):
@@ -824,118 +921,39 @@ class DirectKVModel(nn.Module):
         return torch.cat([x[..., :half] * c - x[..., half:] * s, x[..., :half] * s + x[..., half:] * c], dim=-1)
 
     def _sparse_wd_csd_v6_last(
-        self,
-        q_last: torch.Tensor,
-        k_past: torch.Tensor,
-        v_past: torch.Tensor,
-        keys_past_ids: torch.Tensor,
-        occ_last: torch.Tensor,
-        rmd_last: torch.Tensor,
-        y_rec_last: torch.Tensor,
-        gamma_k: torch.Tensor,
-        sink_last: torch.Tensor,
-        prune_margin: float = 8.0,
-    ) -> Tuple[torch.Tensor, float, int]:
-        """Per-bucket partial-cluster WD-CSD v6 screen (Asym INT8 DC-Box + Chebyshev Ball + CSOT + Sink-Boosted ExactPivot)."""
-        B, H, N, dh = k_past.shape
-        bc = 16
-        kept_per_head = [0 for _ in range(H)]
-        tot_per_head = [0 for _ in range(H)]
-        violations = 0
-        out = torch.empty(B, H, dh, dtype=q_last.dtype)
-
-        for b in range(B):
-            k_ids_b = keys_past_ids[b]  # (N,)
-            for h_idx in range(H):
-                qh = q_last[b, h_idx]
-                q_norm = float(torch.linalg.vector_norm(qh).item())
-                q_abs = qh.abs()
-                gk = float(gamma_k[0, h_idx, 0, 0].item())
-                sk_val = float(sink_last[0, h_idx, 0, 0].item())
-
-                # Partition via single argsort on integer bucket key (is_occ * 64 + kid) -> zero-alloc contiguous slices!
-                occ_vec = occ_last[b, h_idx]
-                bkeys = (occ_vec < -3.0).long() * 64 + k_ids_b
-                perm = torch.argsort(bkeys, stable=True)
-                bkeys_s = bkeys[perm]
-                k_s = k_past[b, h_idx, perm]
-                v_s = v_past[b, h_idx, perm]
-                occ_s = occ_vec[perm]
-                rmd_s = rmd_last[h_idx, perm]
-
-                # Split at bucket boundaries and cap cluster size <= bc (native partial clusters!)
-                spans: List[Tuple[int, int]] = []
-                cur = 0
-                while cur < N:
-                    val_b = int(bkeys_s[cur].item())
-                    end_b = cur + 1
-                    while end_b < N and int(bkeys_s[end_b].item()) == val_b and (end_b - cur) < bc:
-                        end_b += 1
-                    spans.append((cur, end_b))
-                    cur = end_b
-
-                n_c = len(spans)
-                tot_per_head[h_idx] += n_c
-                c_ubs: List[float] = []
-                c_mids: List[float] = []
-
-                for s0, s1 in spans:
-                    kc = k_s[s0:s1]
-                    amax = float(kc.abs().max().item())
-                    bs = max(amax / 127.0, 1e-8) * (1.0 + 1e-6)
-                    bmin = torch.floor(kc.amin(dim=0) / bs).clamp(-127.0, 127.0)
-                    bmax = torch.ceil(kc.amax(dim=0) / bs).clamp(-127.0, 127.0)
-                    mc = 0.5 * (bmin + bmax) * bs
-                    hc = 0.5 * (bmax - bmin) * bs
-                    r_mid = float(torch.linalg.vector_norm(kc - mc.unsqueeze(0), dim=-1).amax().item()) * (1.0 + 1e-6)
-
-                    half = min(q_norm * r_mid, float(torch.dot(q_abs, hc).item()))
-                    q_mc = float(torch.dot(qh, mc).item())
-                    o_max = float(occ_s[s0:s1].amax().item())
-                    rmd_max = float(rmd_s[s0:s1].amax().item())
-                    ub = gk * (q_mc + half) + o_max + rmd_max
-                    c_ubs.append(ub)
-                    c_mids.append(gk * q_mc + o_max + rmd_max)
-
-                    real_s = gk * torch.mv(kc, qh) + occ_s[s0:s1] + rmd_s[s0:s1]
-                    if float(real_s.amax().item()) > ub + 1e-4:
-                        violations += 1
-
-                piv = max(range(n_c), key=lambda c_i: c_mids[c_i])
-                ps0, ps1 = spans[piv]
-                piv_s = gk * torch.mv(k_s[ps0:ps1], qh) + occ_s[ps0:ps1] + rmd_s[ps0:ps1]
-                anchor = max(sk_val, float(piv_s.amax().item()))
-
-                kept_slices_s: List[torch.Tensor] = []
-                kept_slices_v: List[torch.Tensor] = []
-                for c_i, (s0, s1) in enumerate(spans):
-                    if c_ubs[c_i] >= anchor - prune_margin:
-                        kept_per_head[h_idx] += 1
-                        kept_slices_s.append(gk * torch.mv(k_s[s0:s1], qh) + occ_s[s0:s1] + rmd_s[s0:s1])
-                        kept_slices_v.append(v_s[s0:s1])
-
-                if len(kept_slices_s) == 0:
-                    out[b, h_idx] = y_rec_last[b, h_idx]
-                else:
-                    s_kept = torch.cat(kept_slices_s, dim=0)
-                    v_kept = torch.cat(kept_slices_v, dim=0)
-                    pr = torch.softmax(torch.cat([torch.tensor([sk_val], dtype=qh.dtype), s_kept], dim=0), dim=0)
-                    out[b, h_idx] = pr[0] * y_rec_last[b, h_idx] + torch.mv(v_kept.t(), pr[1:])
-
-        total_clusters = sum(tot_per_head)
-        kept_clusters = sum(kept_per_head)
-        pruned_frac = 1.0 - (kept_clusters / max(1, total_clusters))
-        top_head_pruned = max(1.0 - (kept_per_head[h_i] / max(1, tot_per_head[h_i])) for h_i in range(H))
-        return out, pruned_frac, top_head_pruned, violations
+        self, q, k, v, occ, lag, rec, gamma, sink, audit=None, prune_margin=6.5
+    ):
+        """Default routing sees only projected keys. Controls run separately on the same scores."""
+        out = torch.empty_like(rec)
+        totals = {}
+        for b in range(len(k)):
+            for h in range(self.h):
+                keys = k[b, h].double()
+                args = (keys, q[b, h].double(), occ[b, h].double(), lag[h].double(),
+                        gamma[h].double(), sink[h].double(), prune_margin)
+                groups = pca_groups(keys)
+                keep, scores, counts = screen(groups, *args)
+                totals.setdefault("pca", Counter()).update(counts)
+                logits = torch.cat((sink[h:h+1].double(), scores[keep]))
+                pr = logits.softmax(0)
+                out[b, h] = pr[0] * rec[b, h].double() + pr[1:] @ v[b, h, keep].double()
+                if audit is not None:
+                    ids, generator = audit
+                    controls = control_groups(ids[b], occ[b, h], generator)
+                    controls["shuffled_pca"] = groups[torch.randperm(len(groups), generator=generator)]
+                    for name, labels in controls.items():
+                        _, _, stats = screen(labels, *args)
+                        totals.setdefault(name, Counter()).update(stats)
+        return out, totals
 
     def forward_full_sequence(self, keys: torch.Tensor, vals: torch.Tensor) -> torch.Tensor:
         """Full sequence causal output (B, T, N_VALS) for strict zero-future-leak verification."""
         h = torch.cat([self.key_emb(keys), self.val_emb(vals)], dim=-1)
-        h, _ = self._forward_core(h, keys, sparse_v6=False, repds_shrink=1.0)
+        h, _ = self._forward_core(h, sparse_v6=False, repds_shrink=1.0)
         return self.head(self.final_norm(h))
 
     def _forward_core(
-        self, h: torch.Tensor, keys: torch.Tensor, sparse_v6: bool = False, repds_shrink: float = 1.0
+        self, h: torch.Tensor, sparse_v6: bool = False, repds_shrink: float = 1.0, audit=None, last_only=False
     ) -> Any:
         B, T, D = h.shape
         if self.arm == "v4":
@@ -979,68 +997,65 @@ class DirectKVModel(nn.Module):
             t_cnt = torch.arange(1, T + 1, dtype=h.dtype)
             kappa = (torch.log(math.e + t_cnt) / math.log(math.e + 32.0)).clamp(min=1.0)[None, None, :, None]
 
-            kk_sim = torch.matmul(k, k.transpose(-2, -1))
-            tril_strict = torch.tril(torch.ones(T, T, dtype=torch.bool), diagonal=-1)
-            occ_pair = 0.5 * beta.unsqueeze(-1) * (F.relu(kk_sim - 0.5) ** 2)
-            occ_pair = occ_pair.masked_fill(~tril_strict[None, None, :, :], 0.0)
-            occ_cum = torch.cumsum(occ_pair, dim=-2)
-            occ_before_t = torch.cat([torch.zeros(B, self.h, 1, T, dtype=h.dtype), occ_cum[:, :, :-1, :]], dim=-2)
             alpha_occ = 4.0 + 60.0 * torch.sigmoid(self.raw_occ)
-
-            pos = torch.arange(T, dtype=h.dtype)
-            dt = (pos[:, None] - pos[None, :]).clamp(min=0.0)
-            hd_rmd = (dt[:, :, None] / (dt[:, :, None] + self.dyadic_taus[None, None, :])).mean(dim=-1)
             alpha_rmd = 2.0 * torch.sigmoid(self.raw_alpha)
-
-            if sparse_v6:
-                gk_last = gamma_h[None, :, None, None] * kappa[:, :, -1:, :]
-                occ_last = -(alpha_occ[None, :, None] * kappa[:, :, -1, :]) * occ_before_t[:, :, -1, :-1]
-                rmd_last = -alpha_rmd[:, None] * hd_rmd[-1, :-1][None, :]
-                sink_last = self.theta0[None, :, None, None] * kappa[:, :, -1:, :]
-                y_last, p_frac, top_h_p, viol = self._sparse_wd_csd_v6_last(
-                    q[:, :, -1, :],
-                    k[:, :, :-1, :],
-                    v[:, :, :-1, :],
-                    keys[:, :-1],
-                    occ_last,
-                    rmd_last,
-                    y_rec[:, :, -1, :],
-                    gk_last,
-                    sink_last,
-                    prune_margin=6.5,
+            pos = torch.arange(T, dtype=h.dtype)
+            final = sparse_v6 or last_only
+            times = pos[-1:] if final else pos
+            dt = (times[:, None] - pos[None, :]).clamp(min=0.0)
+            hd_rmd = (dt[:, :, None] / (dt[:, :, None] + self.dyadic_taus[None, None, :])).mean(dim=-1)
+            if final:
+                # Only writes strictly between the archived key and final query
+                # contribute. Tile the quadratic work to bound peak memory.
+                occ = torch.zeros(B, self.h, T - 1)
+                for start in range(0, T - 1, 128):
+                    end = min(T - 1, start + 128)
+                    sim = k[:, :, start:end] @ k[:, :, :end].transpose(-2, -1)
+                    pair = 0.5 * beta[:, :, start:end, None] * F.relu(sim - 0.5).square()
+                    occ[:, :, :end] += pair.tril(diagonal=start - 1).sum(-2)
+                gk = gamma_h * kappa[0, 0, -1, 0]
+                penalty = -(alpha_occ * kappa[0, 0, -1, 0])[:, None] * occ
+                lag = -alpha_rmd[:, None] * hd_rmd[0, :-1]
+                sink = self.theta0 * kappa[0, 0, -1, 0]
+                if sparse_v6:
+                    y_last, totals = self._sparse_wd_csd_v6_last(
+                        q[:, :, -1], k[:, :, :-1], v[:, :, :-1], penalty, lag,
+                        y_rec[:, :, -1], gk, sink, audit,
+                    )
+                else:
+                    scores = gk[:, None] * (q[:, :, -1:] * k[:, :, :-1]).sum(-1) + penalty + lag
+                    pr = torch.cat((sink.expand(B, -1).unsqueeze(-1), scores), -1).softmax(-1)
+                    y_last = pr[..., :1] * y_rec[:, :, -1] + (pr[..., 1:, None] * v[:, :, :-1]).sum(-2)
+                h = h[:, -1:]
+                y = y_last.unsqueeze(2)
+            else:
+                kk_sim = torch.matmul(k, k.transpose(-2, -1))
+                tril_strict = torch.tril(torch.ones(T, T, dtype=torch.bool), diagonal=-1)
+                occ_pair = 0.5 * beta.unsqueeze(-1) * (F.relu(kk_sim - 0.5) ** 2)
+                occ_pair = occ_pair.masked_fill(~tril_strict[None, None, :, :], 0.0)
+                occ_cum = torch.cumsum(occ_pair, dim=-2)
+                occ_before_t = torch.cat([torch.zeros(B, self.h, 1, T, dtype=h.dtype), occ_cum[:, :, :-1, :]], dim=-2)
+                dots = torch.matmul(q, k.transpose(-2, -1)) * gamma_h[None, :, None, None] * kappa
+                scores = (
+                    dots
+                    - (alpha_occ[None, :, None, None] * kappa) * occ_before_t
+                    - alpha_rmd[None, :, None, None] * hd_rmd[None, None, :, :]
                 )
-                h_last = h[:, -1:, :]
-                phi1 = self.out_ball1(self.wo(y_last.contiguous().view(B, 1, D)), repds_shrink=repds_shrink)
-                g1 = 0.05 + 0.90 * torch.sigmoid(self.raw_g1)
-                h_last = (1.0 - g1) * h_last + g1 * phi1
-                u2 = self.norm2(h_last, repds_shrink=repds_shrink)
-                z = self.ffn_ball(F.silu(self.w_gate(u2)) * self.w_up(u2), repds_shrink=repds_shrink)
-                phi2 = self.out_ball2(self.w_down(z), repds_shrink=repds_shrink)
-                g2 = 0.05 + 0.90 * torch.sigmoid(self.raw_g2)
-                h_last = (1.0 - g2) * h_last + g2 * phi2
-                return h_last, z, p_frac, top_h_p, viol
+                mask = torch.triu(torch.ones(T, T, dtype=torch.bool), diagonal=0)
+                scores = scores.masked_fill(mask, -1e9)
+                sink = self.theta0[None, :, None, None] * kappa
+                probs = torch.softmax(torch.cat([sink.expand(B, -1, -1, -1), scores], dim=-1), dim=-1)
+                y = probs[..., :1] * y_rec + torch.matmul(probs[..., 1:], v)
 
-            dots = torch.matmul(q, k.transpose(-2, -1)) * gamma_h[None, :, None, None] * kappa
-            scores = (
-                dots
-                - (alpha_occ[None, :, None, None] * kappa) * occ_before_t
-                - alpha_rmd[None, :, None, None] * hd_rmd[None, None, :, :]
-            )
-            mask = torch.triu(torch.ones(T, T, dtype=torch.bool), diagonal=0)
-            scores = scores.masked_fill(mask, -1e9)
-            sink = self.theta0[None, :, None, None] * kappa
-            probs = torch.softmax(torch.cat([sink.expand(B, -1, -1, -1), scores], dim=-1), dim=-1)
-            y = probs[..., :1] * y_rec + torch.matmul(probs[..., 1:], v)
-
-            phi1 = self.out_ball1(self.wo(y.transpose(1, 2).contiguous().view(B, T, D)), repds_shrink=repds_shrink)
+            phi1 = self.out_ball1(self.wo(y.transpose(1, 2).contiguous().view(B, -1, D)), repds_shrink=repds_shrink)
             g1 = 0.05 + 0.90 * torch.sigmoid(self.raw_g1)
             h = (1.0 - g1) * h + g1 * phi1
             u2 = self.norm2(h, repds_shrink=repds_shrink)
-            z = self.ffn_ball(F.silu(self.w_gate(u2)) * self.w_up(u2), repds_shrink=repds_shrink)
+            z = self.ffn_ball(F.silu(self.w_gate(u2)), up=self.w_up(u2), repds_shrink=repds_shrink)
             phi2 = self.out_ball2(self.w_down(z), repds_shrink=repds_shrink)
             g2 = 0.05 + 0.90 * torch.sigmoid(self.raw_g2)
             h = (1.0 - g2) * h + g2 * phi2
-            return h, z
+            return (h, z, totals) if sparse_v6 else (h, z)
 
         u = self.norm1(h)
         q = self.wq(u).view(B, T, self.h, self.dh).transpose(1, 2)
@@ -1076,14 +1091,16 @@ class DirectKVModel(nn.Module):
         return h, z
 
     def forward(
-        self, keys: torch.Tensor, vals: torch.Tensor, sparse_v6: bool = False, repds_shrink: float = 1.0
+        self, keys: torch.Tensor, vals: torch.Tensor, sparse_v6: bool = False,
+        repds_shrink: float = 1.0, *, control_gen=None, last_only=False
     ) -> Any:
         h = torch.cat([self.key_emb(keys), self.val_emb(vals)], dim=-1)
         if sparse_v6 and self.arm == "v4":
-            h_last, _, p_frac, top_h_p, viol = self._forward_core(h, keys, sparse_v6=True, repds_shrink=repds_shrink)
+            audit = (keys[:, :-1], control_gen) if control_gen is not None else None
+            h_last, _, totals = self._forward_core(h, sparse_v6=True, repds_shrink=repds_shrink, audit=audit)
             out = self.head(self.final_norm(h_last, repds_shrink=repds_shrink)[:, 0, :])
-            return out, p_frac, top_h_p, viol
-        h, z = self._forward_core(h, keys, sparse_v6=False, repds_shrink=repds_shrink)
+            return out, totals
+        h, z = self._forward_core(h, repds_shrink=repds_shrink, last_only=last_only)
         if self.arm == "v4":
             out = self.head(self.final_norm(h, repds_shrink=repds_shrink)[:, -1, :])
         else:
@@ -1096,49 +1113,56 @@ class DirectKVModel(nn.Module):
 # =============================================================================
 
 
-def infer_and_check_rational_suite(v4_model: DirectKVModel) -> Dict[str, Any]:
-    # 1. Mode.Infer -> Mode.Check across EVERY linear projection row of the trained Arch-Genesis v4 model!
-    linear_layers = [
-        ("wq", v4_model.wq),
-        ("wk", v4_model.wk),
-        ("wv", v4_model.wv),
-        ("wo", v4_model.wo),
-        ("w_gate", v4_model.w_gate),
-        ("w_up", v4_model.w_up),
-        ("w_down", v4_model.w_down),
-        ("head", v4_model.head),
-    ]
-    certified_rows = 0
-    worst_q15_bound = Fraction(0, 1)
-    for _, lin in linear_layers:
-        w = lin.weight.detach().double()
-        n_rows, n_cols = w.shape
-        _require(n_cols % 64 == 0, "All v4 CBNorm-fed projections must have fan-in divisible by 64")
-        for r in range(n_rows):
-            blocks_sq: List[Fraction] = []
-            wits: List[Fraction] = []
-            for b0 in range(0, n_cols, 64):
-                # Exact binary64 -> rational conversion via Fraction.from_float on detached weight!
-                sq_sum = Fraction(0, 1)
-                for c in range(b0, b0 + 64):
-                    wq = Fraction.from_float(float(w[r, c].item()))
-                    sq_sum += wq * wq
-                blocks_sq.append(sq_sum)
-                wits.append(rational_sqrt_ceil(sq_sum))
-            g_max_q = Fraction(2, 1)
-            row_bound = Fraction(8, 1) * g_max_q * sum(wits, Fraction(0, 1))
-            cert_row = {
+def certify_rows(model: DirectKVModel) -> Dict[str, Any]:
+    """Check both original dyadic parameters and nearest-even Q15.16 operands."""
+    scale = 1 << 16
+    worst = Fraction(0)
+    worst_raw = rows = biased = 0
+    for layer in model.modules():
+        if not isinstance(layer, nn.Linear):
+            continue
+        _require(layer.in_features % 64 == 0, "incomplete projection block")
+        for r, weights in enumerate(layer.weight.detach().tolist()):
+            bias = Fraction(0)
+            if layer.bias is not None:
+                bias = abs(Fraction(layer.bias[r].item()))
+                biased += 1
+            raw = round(scale * bias) * scale
+            squares = []
+            for start in range(0, len(weights), 64):
+                block = [Fraction(x) for x in weights[start:start + 64]]
+                squares.append(sum(x*x for x in block))
+                integers = [round(scale * x) for x in block]
+                # Rounding each of 64 inputs adds at most sqrt(64)/2 raw units.
+                sq = sum(i*i for i in integers)
+                norm = math.isqrt(sq)
+                norm += int(norm * norm < sq)
+                _require(norm * norm >= sq, "invalid integer witness")
+                raw += (16 * scale + 4) * norm
+            _require(raw <= 32767 * scale**2, "Q15.16 integer dot product overflow")
+            roots = [rational_sqrt_ceil(sq) for sq in squares]
+            bound = bias + 16 * sum(roots)
+            cert = {
                 "cert_kind": "CBNORM64_Q15_16_ROW",
-                "g_max": g_max_q,
-                "row_blocks_sq": blocks_sq,
-                "sqrt_witnesses": wits,
-                "claimed_bound": row_bound,
+                "g_max": Fraction(2),
+                "row_blocks_sq": squares,
+                "sqrt_witnesses": roots,
+                "abs_bias": bias,
+                "claimed_bound": bound,
             }
-            st, reason = check_rational_certificate(cert_row)
-            _require(st == ProofState.PROVED and reason == "OK", f"Row Q15.16 cert failed: {st}/{reason}")
-            certified_rows += 1
-            if row_bound > worst_q15_bound:
-                worst_q15_bound = row_bound
+            state, reason = check_rational_certificate(cert)
+            _require(state == ProofState.PROVED and reason == "OK", f"row certificate: {reason}")
+            worst = max(worst, bound)
+            worst_raw = max(worst_raw, raw)
+            rows += 1
+    _require((rows, biased) == (612, 4), "incomplete projection coverage")
+    return {"rows": rows, "bias_rows": biased, "max_dyadic_bound": str(worst),
+            "max_integer_bound": str(Fraction(worst_raw, scale**2)),
+            "integer_headroom_x": float(Fraction(32767 * scale**2, worst_raw))}
+
+
+def infer_and_check_rational_suite(v4_model: DirectKVModel) -> Dict[str, Any]:
+    row_stats = certify_rows(v4_model)
 
     # 2. Cert-2: Dissipative Lyapunov Highway on trained g1, g2
     with torch.no_grad():
@@ -1336,9 +1360,7 @@ def infer_and_check_rational_suite(v4_model: DirectKVModel) -> Dict[str, Any]:
         forgeries_caught += 1
 
     return {
-        "v4_certified_linear_rows": certified_rows,
-        "v4_worst_row_q15_16_bound": round(float(worst_q15_bound), 2),
-        "q15_16_headroom_x": round(32767.0 / float(worst_q15_bound), 2),
+        "projections": row_stats,
         "core_certificates_proved": "5/5",
         "baseline_bugs_refuted": f"{bugs_caught}/4",
         "adversarial_forgeries_killed": f"{forgeries_caught}/10",
@@ -1357,6 +1379,233 @@ def excess_kurtosis(z: torch.Tensor) -> float:
     d = zf - m
     v = (d * d).mean().clamp(min=1e-12)
     return float(((d ** 4).mean() / (v * v) - 3.0).item())
+
+
+def check_crossover():
+    """Compare one layer with and without screening, cancelling shared work."""
+    width, bw, overhead = 128, 300_000, 25
+    skip, efficiency = Fraction(1, 2), Fraction(17, 20)
+    # Two dot/accumulate passes and two half vectors per history entry.
+    flops = 2 * 2 * width
+    byte_count = 2 * 2 * width
+    intensity = Fraction(flops, byte_count)
+    dense = Fraction(flops, bw) / intensity
+    sparse = dense * (1 - skip) / efficiency
+    equality = overhead / (dense - sparse)
+    first = math.floor(equality) + 1
+    _require(equality == Fraction(3984375, 112) and first == 35575, "incorrect crossover")
+    gaps = {}
+    for n in (first - 1, first):
+        gap = Fraction(byte_count * n, bw) * (1 - (1 - skip) / efficiency) - overhead
+        _require((gap > 0) == (n == first), "incorrect strict win boundary")
+        gaps[n] = str(gap)
+    return {"first_win": first, "equality": str(equality), "dense_minus_sparse_us": gaps}
+
+
+@torch.no_grad()
+def check_half(model, radius):
+    """Use FP32 projections and an FP64 reference before rounding the operands to half."""
+    directions = F.normalize(model.w_up.weight, dim=1)
+    if radius == 16:
+        # Also stress the product. The signed bisector maximises the absolute
+        # product of the two linear forms while keeping the gate positive.
+        g = F.normalize(model.w_gate.weight, dim=1)
+        sign = torch.where((g * directions).sum(1, keepdim=True) < 0, -1.0, 1.0)
+        bisectors = F.normalize(g + sign * directions, dim=1)
+        directions = torch.cat((directions, bisectors))
+    u = radius * directions
+    _require((u.norm(dim=1) - radius).abs().max() < 1e-6 * radius, "incorrect stress radius")
+    gate, up = F.silu(model.w_gate(u)), model.w_up(u)
+    gain = model.ffn_ball.gain()
+    x = (gate.double() * up.double()).view(-1, 64)
+    ref = x * torch.rsqrt(1 + x.square().mean(1, keepdim=True))
+    ref = (ref.view_as(gate) * gain.double()).view(-1, 64)
+    gate, up = gate.half(), up.half()
+    naive = (gate * up).view(-1, 64)
+    squares = naive.square()
+    naive = naive * torch.rsqrt(1 + squares.mean(1, keepdim=True))
+    fixed = model.ffn_ball(gate, up=up).view(-1, 64).double()
+
+    def failed(z):
+        return int((~z.isfinite().all(1) | (z.abs().amax(1) == 0)).sum())
+
+    errors = (fixed - ref).abs()
+    relative = errors.norm(dim=1) / ref.norm(dim=1)
+    _require(len(ref) == (256 if radius == 436 else 512) and (ref.norm(dim=1) > 0).all(), "invalid stress blocks")
+    if radius == 436:
+        _require(failed(naive) == 256 and squares.isinf().any(1).all(), "missing FP16 negative control")
+    _require(failed(fixed) == 0 and errors.max() < 0.02 and relative.max() < 0.002,
+             "FP16 compact-ball projection error")
+    return {"blocks": len(ref), "naive_failures": failed(naive),
+            "naive_zeros": int((naive.abs().amax(1) == 0).sum()),
+            "naive_nan": int(naive.isnan().any(1).sum()),
+            "naive_sum_overflows": int(squares.sum(1).isinf().sum()),
+            "fixed_failures": failed(fixed), "max_abs": float(errors.max()),
+            "max_relative_l2": float(relative.max())}
+
+
+def train_arm(model, batches):
+    opt = torch.optim.AdamW(model.parameters(), lr=4.2e-3, weight_decay=0.01)
+    for kb, vb, tb in batches:
+        loss = F.cross_entropy(model(kb, vb)[0], tb)
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+    model.eval()
+    return float(loss.item())
+
+
+@torch.no_grad()
+def compare_partitions(model, batches, length):
+    generator = torch.Generator().manual_seed(9000 + length)
+    correct = dense = examples = 0
+    totals = {}
+    for kb, vb, tb in batches:
+        logits, stats = model(kb, vb, sparse_v6=True, control_gen=generator)
+        correct += int((logits.argmax(1) == tb).sum())
+        dense += int((model(kb, vb, last_only=True)[0].argmax(1) == tb).sum())
+        examples += len(tb)
+        for name, counts in stats.items():
+            totals.setdefault(name, Counter()).update(counts)
+    _require(len(totals) == 5 and examples == 48, "missing matched controls")
+    for counts in totals.values():
+        _require(counts["entries"] == examples * model.h * (length - 1), "incorrect entry denominator")
+        counts["entry_skip"] = counts["skipped_entries"] / counts["entries"]
+        counts["cluster_skip"] = counts["skipped_clusters"] / counts["clusters"]
+    return {"screens": totals, "sparse_correct": correct, "dense_correct": dense, "examples": examples}
+
+
+@torch.no_grad()
+def paired_quantization(model, batches):
+    weights = [m.weight for m in model.modules() if isinstance(m, nn.Linear)]
+    originals = [w.clone() for w in weights]
+    results = {}
+    try:
+        for mode in ("W4", "W4-H64"):
+            for w, src in zip(weights, originals):
+                w.copy_(quant4_group64(src, rotate=(mode == "W4-H64")))
+            results[mode] = {
+                n: sum(int((model(k, v, last_only=True)[0].argmax(1) == t).sum()) for k, v, t in data)
+                for n, data in batches.items()
+            }
+    finally:
+        for w, src in zip(weights, originals):
+            w.copy_(src)
+    return results
+
+
+def check_sensitivity(training, batches):
+    """A local perturbation probes sensitivity without simulating another CPU."""
+    model = DirectKVModel("v4", torch.Generator().manual_seed(20261226))
+    gen = torch.Generator().manual_seed(42)
+    with torch.no_grad():
+        for layer in model.modules():
+            if isinstance(layer, nn.Linear):
+                noise = torch.empty_like(layer.weight).uniform_(-1e-7, 1e-7, generator=gen)
+                layer.weight.add_(noise)
+    train_arm(model, training)
+    # Report the change, without requiring a particular direction or size.
+    return compare_partitions(model, batches, 512)
+
+
+@torch.no_grad()
+def check_corner_cases(model, batch):
+    # Exercise the actual default route without passing the optional controls.
+    k, v, _ = batch
+    plain, _ = model(k[:2], v[:2], sparse_v6=True)
+    audited, _ = model(k[:2], v[:2], sparse_v6=True, control_gen=torch.Generator().manual_seed(2))
+    _require(torch.equal(plain, audited), "controls changed default logits")
+    for n in (1, 5, 6, 7, 32):
+        groups = pca_groups(torch.zeros(n, 16, dtype=torch.float64))
+        _require(torch.bincount(groups).min() > 0, "empty PCA leaf")
+
+    # Include zeros, disjoint maxima and the smallest positive half subnormal.
+    gate = torch.zeros(6, 128, dtype=torch.float16)
+    gate[1] = 65504
+    gate[2, ::2] = 65504
+    gate[3, 1::2] = 65504
+    gate[4] = 2**-24
+    gate[5, :64] = 0.25
+    for up in (gate, gate.roll(1, 0), gate.roll(1, 1)):
+        fixed = model.ffn_ball(gate, up=up)
+        ref = model.ffn_ball(gate.double(), up=up.double()).half()
+        _require(torch.allclose(fixed, ref, rtol=1e-3, atol=1e-7), "extreme FP16 operands")
+
+
+def checkpoint_study(reference, training):
+    # Hold training data and queries fixed. Only the initialisation changes.
+    batches = {}
+    for length, distinct in ((32, 8), (64, 16), (128, 24), (256, 32), (512, 32), (1024, 32)):
+        gen = torch.Generator().manual_seed(5000 + length)
+        batch = sample_direct_kv_batch(48, length, gen, distinct)
+        size = min(24, 4096 // length)
+        batches[length] = list(zip(*(x.split(size) for x in batch)))
+
+    check_corner_cases(reference, batches[512][0])
+    checkpoints = []
+    for seed in range(20261226, 20261235):
+        model = reference
+        if seed != 20261226:
+            model = DirectKVModel("v4", torch.Generator().manual_seed(seed))
+            train_arm(model, training)
+        peaks = []
+
+        def measure_norm(module, inputs, output):
+            peaks.append(float(output.norm(dim=-1).max()))
+
+        hook = model.norm2.register_forward_hook(measure_norm)
+        try:
+            routing = {n: compare_partitions(model, batches[n], n) for n in (256, 512)}
+        finally:
+            hook.remove()
+        _require(max(peaks) <= 16, "feed-forward input exceeded ceiling")
+        checkpoints.append({
+            "seed": seed, "routing": routing, "peak_u": max(peaks),
+            "quantized_correct": paired_quantization(model, batches),
+            "fp16_at_16": check_half(model, 16), "fp16_at_436": check_half(model, 436),
+            "q15_16": certify_rows(model),
+        })
+
+    summary = {}
+    for n in (256, 512):
+        # Keep the audited initialisation separate from the eight fresh seeds.
+        runs = [c["routing"][n] for c in checkpoints[1:]]
+        rates = [r["screens"]["pca"]["entry_skip"] for r in runs]
+        legacy = [r["screens"]["legacy_id"]["entry_skip"] for r in runs]
+        wins = sum(a > b for a, b in zip(rates, legacy))
+        _require(wins == len(runs) == 8 and sum(rates) / len(rates) > 0.55,
+                 f"PCA entry skip at {n}: {rates} vs {legacy}")
+        total = sum(r["examples"] for r in runs)
+        sparse = sum(r["sparse_correct"] for r in runs)
+        dense = sum(r["dense_correct"] for r in runs)
+        _require(min(dense, sparse) >= 0.92 * total and abs(sparse - dense) <= 0.025 * total,
+                 f"paired recall at {n}: {sparse} vs {dense} of {total}")
+        summary[n] = {"pca_mean": sum(rates)/8, "legacy_mean": sum(legacy)/8,
+                      "paired_wins": wins, "examples": total, "sparse": sparse, "dense": dense}
+
+    accuracy = {}
+    for n in batches:
+        counts = {mode: sum(c["quantized_correct"][mode][n] for c in checkpoints)
+                  for mode in ("W4", "W4-H64")}
+        denom = len(checkpoints) * 48
+        _require(min(counts.values()) / denom > 0.90 and abs(counts["W4"] - counts["W4-H64"]) <= 0.03 * denom,
+                 f"paired four-bit recall at {n}: {counts} of {denom}")
+        accuracy[n] = {**counts, "examples": denom}
+    screens = [
+        stats
+        for checkpoint in checkpoints
+        for run in checkpoint["routing"].values()
+        for stats in run["screens"].values()
+    ]
+    # Keep the perturbation diagnostic separate from the nine-checkpoint counts.
+    return {
+        "checkpoints": checkpoints,
+        "perturbed_512": check_sensitivity(training, batches[512]),
+        "eight_seed_routing": summary,
+        "quantized_correct": accuracy,
+        "clusters_checked": sum(s["clusters"] for s in screens),
+        "bound_violations": sum(s["violations"] for s in screens),
+    }
 
 
 def run_suite3_and_5_neural_and_silicon() -> Tuple[Dict[str, Any], Dict[str, Any], DirectKVModel]:
@@ -1384,9 +1633,10 @@ def run_suite3_and_5_neural_and_silicon() -> Tuple[Dict[str, Any], Dict[str, Any
     arm_metrics: Dict[str, Any] = {}
     param_ref = None
 
+    data_gen = torch.Generator().manual_seed(777)
+    training = [sample_direct_kv_batch(28, 32, data_gen, 8) for _ in range(280)]
     for arm in ["rope", "alibi", "hd", "v4"]:
         init_gen = torch.Generator().manual_seed(20261226)
-        data_gen = torch.Generator().manual_seed(777)
         m = DirectKVModel(arm, gen=init_gen)
         n_params = sum(p.numel() for p in m.parameters())
         if param_ref is None:
@@ -1408,19 +1658,7 @@ def run_suite3_and_5_neural_and_silicon() -> Tuple[Dict[str, Any], Dict[str, Any
             causal_leak = float((out0[:, :12, :] - out1[:, :12, :]).abs().max().item())
         _require(causal_leak == 0.0, f"Causal future leak detected on arm {arm}: {causal_leak}")
 
-        opt = torch.optim.AdamW(m.parameters(), lr=4.2e-3, weight_decay=0.01)
-        final_loss = 0.0
-        # Train ONLY at 1x length T=32 (8 distinct keys per seq drawn uniformly from all 32 keys!)
-        for _ in range(280):
-            kb, vb, tb = sample_direct_kv_batch(28, 32, data_gen, max_distinct_in_seq=8)
-            logits, _ = m(kb, vb)
-            loss = F.cross_entropy(logits, tb)
-            opt.zero_grad()
-            loss.backward()
-            opt.step()
-            final_loss = float(loss.item())
-
-        m.eval()
+        final_loss = train_arm(m, training)
         models[arm] = m
         accs: Dict[str, float] = {}
         max_z = 0.0
@@ -1438,6 +1676,9 @@ def run_suite3_and_5_neural_and_silicon() -> Tuple[Dict[str, Any], Dict[str, Any
                 for _ in range(3):
                     kb, vb, tb = sample_direct_kv_batch(24, L_ev, eg, max_distinct_in_seq=k_seq)
                     logits, z = m(kb, vb)
+                    if arm == "v4" and tot == 0:
+                        last, _ = m(kb, vb, last_only=True)
+                        _require((last - logits).abs().max() < 1e-4, "tiled final query mismatch")
                     corr += int((logits.argmax(-1) == tb).sum().item())
                     tot += tb.numel()
                     max_z = max(max_z, float(z.abs().max().item()))
@@ -1453,7 +1694,7 @@ def run_suite3_and_5_neural_and_silicon() -> Tuple[Dict[str, Any], Dict[str, Any
             "ffn_excess_kurtosis": round(max_kurt, 2),
         }
 
-    # Gate checks on Suite 3 OOD extrapolation
+    # Keep the original reference recall checks alongside the paired study.
     v4_acc = arm_metrics["v4"]["ood_acc_pct"]
     _require(v4_acc["1x_32"] >= 95.0, f"v4 1x acc too low: {v4_acc['1x_32']}")
     _require(v4_acc["8x_256"] >= 94.0 and v4_acc["16x_512"] >= 92.0, f"v4 8x/16x OOD acc too low: {v4_acc}")
@@ -1461,7 +1702,7 @@ def run_suite3_and_5_neural_and_silicon() -> Tuple[Dict[str, Any], Dict[str, Any
         arm_metrics["rope"]["ood_acc_pct"]["1x_32"] >= 75.0
         and arm_metrics["alibi"]["ood_acc_pct"]["1x_32"] >= 80.0
         and arm_metrics["hd"]["ood_acc_pct"]["1x_32"] >= 75.0,
-        f"Baselines must steelman-grok 1x(32) >=75%: {arm_metrics}",
+        f"Recall at 32 must reach 75% for RoPE and HD and 80% for ALiBi: {arm_metrics}",
     )
     _require(
         v4_acc["8x_256"] - arm_metrics["rope"]["ood_acc_pct"]["8x_256"] >= 50.0
@@ -1481,36 +1722,7 @@ def run_suite3_and_5_neural_and_silicon() -> Tuple[Dict[str, Any], Dict[str, Any
         null_acc = round(100.0 * float((logits_n.argmax(-1) == tb_shuffled).float().mean().item()), 2)
     _require(null_acc <= 10.0, f"Matched shuffled null accuracy anomalously high: {null_acc}%")
 
-    # Live WD-CSD v6 Sparse Ball-Box + CSOT + Sink-Boosted ExactPivot on trained v4 @ 8x(256) and 16x(512)!
-    sparse_v6_results: Dict[str, Any] = {}
-    with torch.no_grad():
-        for tag, L_ev in [("8x_256", 256), ("16x_512", 512)]:
-            eg = torch.Generator().manual_seed(5000 + L_ev)
-            corr, tot, p_sum, top_p_sum, v_sum = 0, 0, 0.0, 0.0, 0
-            for _ in range(2):
-                kb, vb, tb = sample_direct_kv_batch(24, L_ev, eg, max_distinct_in_seq=32)
-                logits_sp, p_frac, top_h_p, viol = m4(kb, vb, sparse_v6=True)
-                corr += int((logits_sp.argmax(-1) == tb).sum().item())
-                tot += tb.numel()
-                p_sum += p_frac
-                top_p_sum += top_h_p
-                v_sum += viol
-            sp_acc = round(100.0 * corr / tot, 2)
-            pruned_pct = round(100.0 * p_sum / 2.0, 2)
-            top_head_pct = round(100.0 * top_p_sum / 2.0, 2)
-            _require(v_sum == 0, f"Live WD-CSD v6 had {v_sum} bound violations at {tag}")
-            _require(abs(sp_acc - v4_acc[tag]) <= 2.5, f"Sparse v6 accuracy drift vs dense v4: {sp_acc} vs {v4_acc[tag]}")
-            _require(
-                pruned_pct >= 50.0 and top_head_pct >= 80.0,
-                f"Live WD-CSD v6 pruning rate below gate at {tag}: mean={pruned_pct}%, top_head={top_head_pct}%",
-            )
-            sparse_v6_results[tag] = {
-                "sparse_acc_pct": sp_acc,
-                "dense_acc_pct": v4_acc[tag],
-                "mean_clusters_pruned_pct": pruned_pct,
-                "top_head_clusters_pruned_pct": top_head_pct,
-                "bound_violations": v_sum,
-            }
+    checkpoint_results = checkpoint_study(m4, training)
 
     # Suite 5: Cross-Silicon Hardware Stability (Adversarial Post-Norm Q15.16 + Native 4-bit H_64 + RepDS)
     silicon_results: Dict[str, Any] = {}
@@ -1520,15 +1732,14 @@ def run_suite3_and_5_neural_and_silicon() -> Tuple[Dict[str, Any], Dict[str, Any
 
         for arm, m in models.items():
             # 1. Worst-case adversarial post-norm vector u2 aligned with dominant spike channel j* of w_up
-            # (Dory L35 max|gamma|=54.5 post-RMSNorm scale ||u2||_2 = 54.5 * sqrt(d), applied identically to all 4 arms!)
+            # Common post-normalisation stress, norm 54.5 * sqrt(64).
             w_up_w = m.w_up.weight.detach()
             w_down_w = m.w_down.weight.detach()
             col_gain = w_up_w.pow(2).sum(dim=1) * w_down_w.abs().amax(dim=0)
             j_star = int(col_gain.argmax().item())
             u_aligned = F.normalize(w_up_w[j_star], dim=0) * (54.5 * math.sqrt(float(m.d)))
             if arm == "v4":
-                # Even if u2 enters w_gate / w_up at arbitrary scale 10^6, ffn_ball caps z BEFORE w_down!
-                z_adv = m.ffn_ball(F.silu(m.w_gate(u_aligned.unsqueeze(0))) * m.w_up(u_aligned.unsqueeze(0)))
+                z_adv = m.ffn_ball(F.silu(m.w_gate(u_aligned[None])), up=m.w_up(u_aligned[None]))
             else:
                 z_adv = torch.relu(m.w_up(u_aligned.unsqueeze(0))) ** 2
             down_out_adv = F.linear(z_adv, m.w_down.weight.detach())
@@ -1536,8 +1747,8 @@ def run_suite3_and_5_neural_and_silicon() -> Tuple[Dict[str, Any], Dict[str, Any
 
             # Native W4A4 H_64 SQNR on down_proj under spike-prone distribution
             wd = m.w_down.weight.detach()
-            wd_q4 = quant4_h64_group64(wd)
-            z_adv_q4 = quant4_h64_group64(z_adv)
+            wd_q4 = quant4_group64(wd)
+            z_adv_q4 = quant4_group64(z_adv)
             y_ref = down_out_adv
             y_q4 = F.linear(z_adv_q4, wd_q4)
             sqnr_adv_db = 10.0 * math.log10(
@@ -1549,7 +1760,7 @@ def run_suite3_and_5_neural_and_silicon() -> Tuple[Dict[str, Any], Dict[str, Any
             for name, mod in m.named_modules():
                 if isinstance(mod, nn.Linear) and mod.weight.shape[1] % 64 == 0:
                     saved_w[name] = mod.weight.data.clone()
-                    mod.weight.data.copy_(quant4_h64_group64(mod.weight.data))
+                    mod.weight.data.copy_(quant4_group64(mod.weight.data))
             logits_w4, z_w4 = m(kb_q, vb_q)
             acc_w4 = round(100.0 * float((logits_w4.argmax(-1) == tb_q).float().mean().item()), 2)
 
@@ -1578,7 +1789,7 @@ def run_suite3_and_5_neural_and_silicon() -> Tuple[Dict[str, Any], Dict[str, Any
 
             silicon_results[arm] = {
                 "adv_down_proj_peak": round(adv_q15_peak, 2),
-                "ane_q15_16_overflow": adv_q15_peak > 32767.0,
+                "q15_16_overflow": adv_q15_peak > 32767.0,
                 "adv_w4a4_h64_down_sqnr_db": round(sqnr_adv_db, 2),
                 "w4_h64_8x_ood_acc_pct": acc_w4,
                 "ffn_excess_kurtosis": arm_metrics[arm]["ffn_excess_kurtosis"],
@@ -1586,7 +1797,7 @@ def run_suite3_and_5_neural_and_silicon() -> Tuple[Dict[str, Any], Dict[str, Any
             }
 
     _require(
-        silicon_results["rope"]["ane_q15_16_overflow"] and not silicon_results["v4"]["ane_q15_16_overflow"],
+        silicon_results["rope"]["q15_16_overflow"] and not silicon_results["v4"]["q15_16_overflow"],
         "Adversarial Q15.16 stress must expose un-capped ReLU^2 overflow while v4 stays strictly < 32,767",
     )
     _require(
@@ -1610,7 +1821,7 @@ def run_suite3_and_5_neural_and_silicon() -> Tuple[Dict[str, Any], Dict[str, Any
         "wy_prewrite_fp32_max_err": round(wy_max_err, 9),
         "arms": arm_metrics,
         "matched_shuffled_null_acc_pct": null_acc,
-        "live_wd_csd_v6_sparse": sparse_v6_results,
+        "paired_study": checkpoint_results,
     }
     return suite3, silicon_results, m4
 
@@ -1788,7 +1999,8 @@ def main() -> None:
     suite4 = run_suite4_1layer_delay_induction()
 
     payload = {
-        "schema": "cdqi_v4.verify.v1",
+        "schema": "cdqi_v4.verify.v2",
+        "bandwidth_crossover": check_crossover(),
         "cuda_initialized": bool(torch.cuda.is_initialized()),
         "suite1_exact_q_theorems": suite1,
         "suite2_rational_certificates": suite2,
@@ -1798,7 +2010,7 @@ def main() -> None:
     }
     _require(not payload["cuda_initialized"], "Zero-GPU rule violated: CUDA context initialized")
 
-    canonical_json = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    canonical_json = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False)
     payload_sha256 = hashlib.sha256(canonical_json.encode("utf-8")).hexdigest()
 
     report = {

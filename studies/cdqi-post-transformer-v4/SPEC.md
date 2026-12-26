@@ -127,6 +127,8 @@ The weights sum to 1. All values and the recurrent readout are bounded by $\sqrt
 
 ### WD-CSD v6 cluster bounds
 
+The default partition uses only the projected keys for one head. Centre the keys in each node, project them onto the leading eigenvector of their scatter matrix and split at the median. Fix the sign by making the largest absolute coordinate positive and use a stable sort for ties. Stop at five entries or fewer. Overwrite penalties enter the score after grouping.
+
 Cover each cluster $c$ by an axis-aligned box with midpoint $m_c$ and half widths $h_c$, and a ball around the same midpoint with radius $R_{\mathrm{mid},c}$. The box uses directed rounding for its int8 endpoints and a scale $s_c$ with $127s_c\ge\mathrm{amax}_c$, the largest key component magnitude in the cluster. For $\gamma\ge0$, either enclosure gives an upper score bound:
 
 $$
@@ -158,6 +160,14 @@ z=\Pi_{\mathcal B,64}(\operatorname{SiLU}(W_{\mathrm{gate}}u_2)\odot W_{\mathrm{
 \Phi_{\mathrm{ffn}}(h)=\Pi_{\mathcal B,64}(W_{\mathrm{down}}z).
 $$
 
+For FP16 inputs, let $a,b$ be the separate block maxima of the absolute SiLU gate and up vectors. Replace a zero maximum with one. In FP32 form $v=(\mathrm{gate}/a)\odot(\mathrm{up}/b)$ and $s=ab$. Evaluate the normalised product as
+
+$$
+\frac{s v}{\sqrt{1+s^2\|v\|_2^2/64}}.
+$$
+
+Every component of $v$ has magnitude at most one. For finite half inputs, $s^2\le 65504^4$, within FP32 range. Apply the gain and shrinkage before rounding back to FP16. This protects the product and reduction, assuming the individual operands are already finite.
+
 For row $r$ of a projection with weights $w_{r,b}$ split into blocks, the triangle and Cauchy-Schwarz inequalities give
 
 $$
@@ -178,10 +188,18 @@ The inference step constructs candidate witnesses. The checker uses integers and
 
 | Certificate | Conditions checked |
 | --- | --- |
-| Linear row | $q_b\ge0$, $q_b^2\ge\|w_{r,b}\|_2^2$, and $8g_{\max}\sum_b q_b\le32{,}767$ |
+| Linear row | $q_b\ge0$, $q_b^2\ge\|w_{r,b}\|_2^2$, and $\lvert b_r\rvert+8g_{\max}\sum_b q_b\le32{,}767$ |
 | Residual flow | Rates $\gamma_k\in(0,1)$ and identity path coefficient above a positive floor |
 | State and taps | $\mu_\ell\ge0$, $\sum_\ell\mu_\ell=1$, $\beta\in[0,2]$, $R_S^2=d_h$ |
 | Cluster bounds | Directed scale, containment, nonpositive overwrite penalty, and valid pivot and box/ball bounds |
 | Shrinkage | $0<c^*\le1$ and $c^*=(1+B_q/A_s)^{-1}$ |
 
-The CPU run certifies 608 out of 608 selected linear rows. The worst bound is 29.04 after rounding, with a headroom ratio of 1,128.38 computed before rounding. It passes five core checks, rejects four invalid baseline certificates and catches ten altered certificates with their expected verdicts. [README.md](README.md) contains the full benchmark and arithmetic results.
+The verifier checks all 612 linear rows per checkpoint, including the four biases in the write gate. It also rounds each weight and bias to the nearest Q15.16 integer, with ties to even.
+
+Let $S=2^{16}$, $W_b$ be the integer weight blocks and $B$ the integer bias. Rounding a real input block of norm at most 16 increases its scaled norm by at most $\sqrt{64}/2=4$. Cauchy-Schwarz therefore bounds the absolute integer sum, including any partial sum, by
+
+$$
+S|B|+(16S+4)\sum_b\left\lceil\sqrt{\sum_i W_{b,i}^2}\right\rceil\le 32767 S^2.
+$$
+
+The verifier checks the last inequality with integers for each row. It assumes exact products and accumulation before rescaling. Intermediate rounding or saturation in a device kernel requires its own test. [README.md](README.md) reports the measured results.

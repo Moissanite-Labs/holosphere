@@ -43,7 +43,9 @@ $$
 
 ## Recall beyond the training length
 
-The task asks for the most recently written value of a queried key. We trained each arm on sequences of length 32 at width 64 with four heads of width 16 and a vocabulary of 32 keys. The five evaluation lengths used up to 8, 16, 24, 32 and 32 distinct keys per sequence, respectively. Each dense cell uses 72 synthetic examples from three batches.
+The x86-64 reference run uses initialisation seed 20261226. The task asks for the most recently written value of a queried key. We trained each arm on sequences of length 32 at width 64 with four heads of width 16 and a vocabulary of 32 keys.
+
+The five evaluation lengths used up to 8, 16, 24, 32 and 32 distinct keys per sequence, respectively. Each dense cell uses 72 synthetic examples from three batches. The sparse row uses the first 48 examples at each length.
 
 | Model | Parameters | 1x / 32 | 2x / 64 | 4x / 128 | 8x / 256 | 16x / 512 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -75,14 +77,44 @@ The exact-rational trial set compares cluster upper bounds with individual score
 
 Across 256 of 256 trials there were zero bound violations. In the Markov null case, keeping zero clusters means the value gather can be bypassed. The CPU experiment reports that logical bypass. Hardware memory traffic remains to be measured.
 
-| Trained model, final query | Sparse accuracy | Mean clusters pruned | Most-pruned head | Bound violations |
+### How many entries can the final query skip?
+
+The original partition used key IDs and an overwrite flag. It could reject many small clusters while retaining most entries. The default now uses principal component analysis (PCA). It splits projected keys at the median along the direction of greatest variance until each leaf has at most five entries. The partition sees neither IDs nor overwrite labels.
+
+We held the training stream fixed at seed 777 and varied the initialisation over seeds 20261227 through 20261234. Each run uses the same 48 queries per length for dense and sparse recall. Every partition uses the same FP64 score check, pivot rule and margin of 6.5. Each shuffled control randomly reassigns entries to the corresponding groups while keeping their sizes.
+
+| Partition | Clusters skipped at 256 | Entries skipped at 256 | Clusters skipped at 512 | Entries skipped at 512 |
 | --- | ---: | ---: | ---: | ---: |
-| 8x / 256 | 100.00% | 68.23% | 91.75% | 0 |
-| 16x / 512 | 100.00% | 54.05% | 86.55% | 0 |
+| Time order, blocks of 16 | 0.04% | 0.04% | 0.06% | 0.06% |
+| Key ID and overwrite flag, up to 16 | 76.55% | 52.34% | 65.74% | 46.77% |
+| Shuffled ID groups | 41.50% | 13.69% | 29.07% | 4.75% |
+| Shuffled PCA groups | 5.11% | 5.08% | 6.03% | 6.01% |
+| PCA | 61.04% | 60.99% | 71.91% | 71.89% |
 
-Each sparse row uses two batches of 24 examples. The sparse path recomputes the probability weights over surviving entries and the recurrent anchor.
+The table pools counts across eight seeds and four heads. Each query has one fewer archived entry than its length. PCA skipped more entries than the legacy partition on all eight seeds at both lengths. The verifier requires those paired wins and a mean entry skip above 55% at each length.
 
-## W4-H64 quantisation
+Sparse and dense recall must each reach 92% and differ by at most 2.5 percentage points across seeds. Both paths got 377/384 correct at 256 and 375/384 at 512.
+
+Including the separate reference seed, all five partitions gave zero bound violations in 1,222,918 cluster checks. The CPU verifier reads every key to test each bound. Entry skip measures what the value mixture omits.
+
+## Plain W4 and W4-H64
+
+Both methods round weights in groups of 64 to integers from -7 to 7 with a shared scale. W4-H64 also rotates the group before quantisation and reverses the rotation afterwards. Each count uses the same 48 queries per checkpoint across nine checkpoints, including the reference run.
+
+| Tokens | W4 correct out of 432 | W4-H64 correct out of 432 |
+| ---: | ---: | ---: |
+| 32 | 430 | 430 |
+| 64 | 430 | 429 |
+| 128 | 427 | 426 |
+| 256 | 423 | 424 |
+| 512 | 424 | 420 |
+| 1,024 | 420 | 415 |
+
+Plain W4 matches W4-H64 on these 45,958-parameter checkpoints from 32 to 1,024 tokens. Both must exceed 90% recall and stay within three percentage points of each other at each length. This is a practical tolerance for the test. It does not prove statistical equivalence.
+
+At width 64 the audit reported a feed-forward input norm $\|u\|_2$ around 11.8. The peak across final queries in the nine local routing runs was 7.968. Recall did not require rotation. Spreading outliers may help when spikes exceed FP16 range or consume the available INT4 resolution. The paired test leaves that case open.
+
+### Reference run and activation stress
 
 W4-H64 rotates groups of 64 by a Walsh-Hadamard matrix, quantises to four bits and reconstructs the result on CPU. The recall test quantises eligible weights and uses no post-quantisation outlier repair (Peel2). The separate W4A4 down-projection stress quantises both weights and activations and reports signal-to-quantisation-noise ratio (SQNR).
 
@@ -95,30 +127,30 @@ W4-H64 rotates groups of 64 by a Walsh-Hadamard matrix, quantises to four bits a
 
 The W4-H64 accuracy uses 64 examples at length 256. In a separate injected-noise test, the RepDS shrinkage factor reduced the mean squared activation error by 10.44%. The rational suite checks its excess-risk identity in 64 cases.
 
+## FP16 normalisation
+
+At input norm 436, we aligned the input with each of the 128 up rows. Each product contains two blocks of 64. On the reference checkpoint naive FP16 failed on all 256 blocks, with 243 silent zeros and 13 NaNs. Scaling the gate and up vectors separately before multiplying them gave zero failures. The scales and reduction stay in FP32 until the output rounds to FP16.
+
+At the specified ceiling of 16 we also tested the signed bisector of each gate and up row pair to stress their product. A failure means a nonfinite or entirely zero block where the reference is nonzero. The table reports the worst component error and worst relative block L2 error across nine checkpoints. The FP64 reference uses the FP32 projections before rounding either operand to half precision.
+
+| Input norm | Blocks | Naive failures | Fixed failures | Max absolute error | Max relative L2 error |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 436 | 2,304 | 2,304 | 0 | 0.0065602929979498015 | 0.0006685978702470199 |
+| 16 | 4,608 | 1 | 0 | 0.0072159898725452365 | 0.0006891609374321154 |
+
+At norm 16, six naive FP16 sums of squares overflowed. Computing the mean directly in half precision produced one failed output block. The scaled path kept every output finite and nonzero.
+
 ## Q15.16 projection headroom
 
-Q15.16 is a signed fixed-point format with 16 fractional bits. The check uses 32,767 as a conservative magnitude limit. The aligned-input stress measures how large the down-projection output gets. Separately, each rational row certificate bounds a dot product over every input that meets the block ceiling, using $q_b^2\ge\|w_{r,b}\|_2^2$ and $q_b\ge0$.
+Q15.16 stores signed values with 16 fractional bits. The verifier checks all 612 rows of each checkpoint, including the four write gate biases. It checks the original weights with rational arithmetic and separately bounds exact integer products after rounding the inputs, weights and biases. The worst integer bound was 30.896114, giving 1,060.55x headroom against the conservative limit of 32,767.
 
-$$
-|(Wz)_r|\le 8g_{\max}\sum_b\|w_{r,b}\|_2\le 8g_{\max}\sum_b q_b.
-$$
+The aligned input at norm 436 gave down projection peaks of 48,004.38 with rotary positions, 46,007.21 with linear bias, 48,124.33 with the recurrent baseline and 6.57 with CDQI. These are CPU measurements. Device accumulator behaviour, throughput and the cost of maintaining the partition remain open.
 
-| Model | Measured down-projection peak | Under 32,767 | Certified rows | Worst row bound | Certified headroom |
-| --- | ---: | --- | ---: | ---: | ---: |
-| Transformer with RoPE | 48,004.38 | No | Unmeasured | Unmeasured | Unmeasured |
-| Transformer with ALiBi | 46,007.21 | No | Unmeasured | Unmeasured | Unmeasured |
-| Pure HouseholderDelta | 48,124.33 | No | Unmeasured | Unmeasured | Unmeasured |
-| CDQI | 6.57 | Yes | 608 of 608 | 29.04 | 1,128.38x |
-
-The headroom divides 32,767 by the unrounded maximum certificate bound. The certificate covers weight dot products under the input bound. Native Apple Neural Engine (ANE) accumulator behaviour and rounding require device tests.
-
-## Law-4 scope
-
-The study verifies a 45,958-parameter model on synthetic CPU tests. Long-context language modelling, native Metal and ANE execution, and wall-clock gains remain open. Exact CSOT still requires $O(T^2d_h)$ work per head in dense prefill. The next planned scaling test takes CDQI to one million parameters on GPU.
+The separate width 128 bandwidth estimate gives a first strict win at 35,575 entries. The verifier checks the two adjacent integer lengths using exact fractions.
 
 ## Reproduce
 
-Use Python with PyTorch already installed. The verifier builds the synthetic data and trains the small models from seeded initialisations. It downloads no weights. Run these commands from this study directory.
+Use Python with the `torch` package installed. The verifier builds the synthetic data and trains the small models from seeded initialisations. It downloads no weights. Run these commands from this study directory.
 
 ```sh
 sha256sum -c SHA256SUMS
@@ -127,6 +159,14 @@ CUDA_VISIBLE_DEVICES="" WEIGHTS=0 python3 -I -O -B verify_cdqi_v4.py
 CUDA_VISIBLE_DEVICES="" WEIGHTS=0 python3 -I -B -W error verify_cdqi_v4.py
 ```
 
-The three modes produced identical output on x86-64 with Python 3.12.16 and PyTorch 2.15.0. The canonical result payload has SHA-256 digest `164a72f10b2c4d51b943629746dc0db9d39ab4808a0510ed592f361501c828cb`.
+On x86-64 with Python 3.12.16 and `torch` 2.15.0, all three modes exited zero with identical stdout. The SHA-256 of stdout was `fc4ccac6190d765730428ddb2721d2da9d0d392a2a9d3fad6bd4410de57fcf8d`.
+
+The [original ARM64 audit](https://github.com/Moissanite-Labs/holosphere/pull/31#issuecomment-8106133887) reported 49.38% of clusters skipped at 512, below the old 50% threshold. Dense recall of 69/72 (95.83%) cleared its 92% threshold.
+
+Starting-weight changes of order `1e-7` moved the cluster fraction across the cutoff. Different FP32 reduction orders in BLAS can change training and which scores cross a threshold. That sensitivity does not identify a particular kernel.
+
+On x86-64 the sensitivity test perturbed each initial linear weight uniformly in `[-1e-7, 1e-7]` with seed 42. Legacy cluster skip at 512 fell from 54.05% to 49.54%. PCA still skipped 60.49% of entries.
+
+The new routing check uses paired entry counts and checks every bound. Hash parity applies within one software and CPU environment. The revised verifier still needs a native ARM64 run.
 
 See [SPEC.md](SPEC.md) for operator definitions and [WHY_PEEL.md](WHY_PEEL.md) for the design rationale.
