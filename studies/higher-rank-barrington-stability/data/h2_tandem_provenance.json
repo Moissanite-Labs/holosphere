@@ -1,0 +1,53 @@
+{
+  "problem_sha256": "5bb18e74e72944096409325d4122aafde7154262f14d63ea7cdb689ea34ec2c7",
+  "rounds": 2,
+  "dry_run": false,
+  "models": {
+    "opus": "claude-opus-5-6",
+    "astra": "gpt-6.3-astra"
+  },
+  "cli_versions": {
+    "claude": "2.1.358 (Claude Code)",
+    "codex": "codex-cli 0.177.1"
+  },
+  "speed": "normal (no fast/ultrafast/service_tier flags)",
+  "steps": [
+    {
+      "round": 1,
+      "half": "opus",
+      "model": "claude-opus-5-6",
+      "exit_code": 0,
+      "task_sha256": "8a7b429153a3ab92cfeac46c814e361059b8f7aa55df9c69d15d998821eafde8",
+      "fail_closed_handoff": false
+    },
+    {
+      "round": 1,
+      "half": "astra",
+      "model": "gpt-6.3-astra",
+      "exit_code": 0,
+      "task_sha256": "18949241159e7f54cb92eb108108edf5b474c6a5e6f6e173492523694d0e505a",
+      "fail_closed_handoff": false
+    },
+    {
+      "round": 2,
+      "half": "opus",
+      "model": "claude-opus-5-6",
+      "exit_code": 0,
+      "task_sha256": "47eefda5ebe13f3bc7a9e52873b4a1c54989749ea49880a5f9e937d602c99af9",
+      "fail_closed_handoff": false
+    },
+    {
+      "round": 2,
+      "half": "astra",
+      "model": "gpt-6.3-astra",
+      "exit_code": 0,
+      "task_sha256": "78b148124153abbd3e0f262f55f14befa0121eae6601c08935c8b0fbd83ae12c",
+      "fail_closed_handoff": false
+    }
+  ],
+  "tandem_participants": [
+    "claude-opus-5-6",
+    "gpt-6.3-astra"
+  ],
+  "clean_room_verifier_required": "gpt-6.2-sol (plus independent leanchecker/nanoda)"
+}

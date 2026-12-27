@@ -1,0 +1,38 @@
+{
+  "branches": [
+    {
+      "d_sign": 1,
+      "exterior": [
+        {"cells": 146, "cosine_sign": 1, "determinant_sign": -1, "max_depth": 10},
+        {"cells": 165, "cosine_sign": -1, "determinant_sign": -1, "max_depth": 23},
+        {"cells": 148, "cosine_sign": 1, "determinant_sign": 1, "max_depth": 10},
+        {"cells": 1373, "cosine_sign": -1, "determinant_sign": 1, "max_depth": 26}
+      ],
+      "interior_cells": 140,
+      "left_j": -12542,
+      "right_j": 27680,
+      "total_cells": 1972,
+      "unresolved": 0
+    },
+    {
+      "d_sign": -1,
+      "exterior": [
+        {"cells": 197, "cosine_sign": 1, "determinant_sign": -1, "max_depth": 12},
+        {"cells": 312, "cosine_sign": -1, "determinant_sign": -1, "max_depth": 24},
+        {"cells": 3811, "cosine_sign": 1, "determinant_sign": 1, "max_depth": 16},
+        {"cells": 13790, "cosine_sign": -1, "determinant_sign": 1, "max_depth": 33}
+      ],
+      "interior_cells": 360,
+      "left_j": -11624,
+      "right_j": 20230,
+      "total_cells": 18470,
+      "unresolved": 0
+    }
+  ],
+  "fraction_bits": 38,
+  "grid_denominator": 32768,
+  "status": "PROVED",
+  "total_cells": 20442,
+  "track": "H2_higher_rank_barrington",
+  "unresolved": 0
+}
