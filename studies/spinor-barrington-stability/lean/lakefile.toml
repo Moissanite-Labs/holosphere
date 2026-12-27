@@ -1,0 +1,15 @@
+name = "SpinorBarrington"
+version = "0.1.0"
+defaultTargets = ["SpinorBarrington", "VerifyAxioms", "CheckSignatures"]
+
+[[lean_lib]]
+name = "SpinorBarrington"
+moreLeanArgs = ["-DwarningAsError=true"]
+
+[[lean_lib]]
+name = "VerifyAxioms"
+moreLeanArgs = ["-DwarningAsError=true"]
+
+[[lean_lib]]
+name = "CheckSignatures"
+moreLeanArgs = ["-DwarningAsError=true"]
