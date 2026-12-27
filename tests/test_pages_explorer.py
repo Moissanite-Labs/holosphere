@@ -53,7 +53,6 @@ PINNED_CDN_SRI = {
     "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css": "sha384-n8MVd4RsNIU0tAv4ct0nTaAbDJwPJzDEaqSD1odI+WdtXRGWt2kTvGFasHpSy3SV",
     "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js": "sha384-XjKyOOlGwcjNTAIQHIpgOno0Hl1YQqzUOEleOLALmuqehneUG+vnGctmUb0ZY0l8",
     "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js": "sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu",
-    "https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js": "sha384-c6Uo4N9c3SOEigMVzP6IshUG1wQ5uMp3xeoQFiHWAQ86joWdgyajkvopySyKy/Z6",
 }
 
 PINNED_GITHUB_ACTIONS = {
@@ -74,6 +73,27 @@ def extract_between(html: str, begin_marker: str, end_marker: str) -> str:
     if i < 0 or j < 0 or j < i:
         raise RuntimeError(f"markers not found or out of order: {begin_marker!r} / {end_marker!r}")
     return html[i + len(begin_marker): j]
+
+
+def run_page_model(script: str) -> dict:
+    """Run the page's own DOM-free math in Node with `script` appended, and return its JSON output."""
+    node = shutil.which("node")
+    if node is None:
+        raise RuntimeError("node executable not found on PATH; the explainer math tests require Node.js")
+    html = read_html()
+    source = (
+        extract_between(html, "/* BEGIN GEOMETRY_CORE */", "/* END GEOMETRY_CORE */")
+        + extract_between(html, "/* BEGIN EXPLAINER_MODEL */", "/* END EXPLAINER_MODEL */")
+    )
+    if "document." in source or "window." in source:
+        raise RuntimeError("the explainer math blocks must be DOM-free")
+    with tempfile.TemporaryDirectory() as td:
+        path = Path(td) / "page_model.js"
+        path.write_bytes((source + "\n" + script).encode("utf-8"))
+        proc = subprocess.run([node, str(path)], capture_output=True, text=True, check=False)
+    if proc.returncode != 0:
+        raise RuntimeError(f"node failed: {proc.stderr}")
+    return json.loads(proc.stdout)
 
 
 def lean_suites_from_html(html: str) -> dict:
@@ -252,7 +272,7 @@ class TestPagesExplorer(unittest.TestCase):
         self.assertIn("evaluateOracle(items, ORACLE_TOLERANCE)", html)
         self.assertIn("return result;", html)
         self.assertIn("✗ FAIL", html)
-        self.assertIn("text-rose-300", html)
+        self.assertIn("is-fail", html)
         self.assertIn("const ORACLE_SAMPLES = 1250;", html)
         self.assertIn("runLiveOracleChecks(ORACLE_SAMPLES)", html)
         self.assertIn("Run 1,250-Draw Check", html)
@@ -307,16 +327,17 @@ class TestPagesExplorer(unittest.TestCase):
             "85 Entries",
             "Zero-Spill Silicon Receipts",
             "cdn.tailwindcss.com",
+            "Tone.js",
             "new Function",
         ):
             self.assertNotIn(forbidden, html, f"forbidden/stale string still present in docs/index.html: {forbidden!r}")
         self.assertIsNone(re.search(r"\b60\s*fps\b", html, re.I), "residual '60 FPS' reference found in docs/index.html")
         self.assertIsNone(re.search(r"\beval\s*\(", html), "forbidden eval() call found in docs/index.html")
 
-        # Strict CSP meta (zero unsafe-eval, zero cdn.tailwindcss.com) and precompiled static Tailwind CSS
+        # Strict CSP meta (zero unsafe-eval, zero cdn.tailwindcss.com) and the inline site stylesheet
         self.assertIn('<meta http-equiv="Content-Security-Policy"', html)
         self.assertNotIn("unsafe-eval", html)
-        self.assertIn('<style id="tailwind-static-css">', html)
+        self.assertIn('<style id="site-css">', html)
 
         # Safe textContent rendering in selectLeanTab (never innerHTML for Lean labels/code)
         self.assertIn("document.getElementById('lean-file-label').textContent = suite.label;", html)
@@ -340,7 +361,7 @@ class TestPagesExplorer(unittest.TestCase):
 
         # Every external <script src=...> carries an exact pinned SHA-384 SRI integrity hash + crossorigin="anonymous"
         ext_scripts = re.findall(r'<script\b[^>]*\bsrc="([^"]+)"[^>]*>', html)
-        self.assertEqual(len(ext_scripts), 3, f"expected exactly 3 external scripts, got {ext_scripts}")
+        self.assertEqual(len(ext_scripts), 2, f"expected exactly 2 external scripts, got {ext_scripts}")
         for cdn_url, expected_sri in PINNED_CDN_SRI.items():
             pat = re.compile(
                 re.escape(cdn_url)
@@ -608,7 +629,7 @@ class TestPagesExplorer(unittest.TestCase):
         for tag in (
             '<meta property="og:type" content="website" />',
             '<meta property="og:url" content="https://moissanite-labs.github.io/holosphere/" />',
-            '<meta property="og:title" content="HoloSphere — End-to-End Inference Optimization via Frontier Mathematics" />',
+            '<meta property="og:title" content="HoloSphere: a language model built from rotations" />',
             '<meta property="og:image" content="https://moissanite-labs.github.io/holosphere/og-image.png" />',
             '<meta property="og:image:width" content="1200" />',
             '<meta property="og:image:height" content="630" />',
@@ -625,6 +646,124 @@ class TestPagesExplorer(unittest.TestCase):
         width = int.from_bytes(header[16:20], "big")
         height = int.from_bytes(header[20:24], "big")
         self.assertEqual((width, height), (1200, 630))
+
+    def test_11_chart_data_matches_receipts(self) -> None:
+        block = extract_between(read_html(), "/* BEGIN SITE_DATA */", "/* END SITE_DATA */").strip()
+        prefix = "const SITE_DATA ="
+        self.assertTrue(block.startswith(prefix) and block.endswith(";"))
+        data = json.loads(block[len(prefix):-1])
+
+        def load(rel: str) -> dict:
+            return json.loads((REPO_ROOT / "receipts" / rel).read_bytes().decode("utf-8"))
+
+        v6 = load("v6_silisphere/silisphere_v2_verdict.json")
+        spec = load("v6_silisphere/silisphere_v2_spec.json")
+        v5_text = (REPO_ROOT / "receipts/v5_silisphere/silisphere_v5_verdict.json").read_bytes().decode("utf-8")
+        gates_spec = spec["kill_gates"]
+        quality, bench = v6["quality_and_quant"], v6["sm86_bench"]
+        sass = v6["sass_audit"]
+
+        self.assertAlmostEqual(data["bpb"]["V6"], quality["final_v6_t8192_bpb"], places=5)
+        spec_text = json.dumps(spec)
+        for key, label in (("v4_t8192_bpb", "V4"), ("v5_t8192_bpb", "V5")):
+            found = re.search(rf'"{key}": ([0-9.]+)', spec_text)
+            self.assertIsNotNone(found, key)
+            self.assertAlmostEqual(data["bpb"][label], float(found.group(1)), delta=1e-5)
+
+        arms = bench["arms"]
+        self.assertAlmostEqual(data["speed"]["V6"]["one"], arms["b1_k1_wb1"]["toks"], places=2)
+        self.assertAlmostEqual(data["speed"]["V6"]["sixteen"], arms["b16_k1_wb1"]["toks"], places=2)
+        v5_toks = [round(float(x), 2) for x in re.findall(r'"toks": ([0-9.]+)', v5_text)]
+        self.assertIn(data["speed"]["V5"]["one"], v5_toks)
+        self.assertIn(data["speed"]["V5"]["sixteen"], v5_toks)
+
+        g1, g2 = gates_spec["gate_1_quality_ortho_and_v3_v6_cosine"], gates_spec["gate_2_parity_secded_iris_and_sass"]
+        g3, g4 = gates_spec["gate_3_woodbury_and_b16_imma_speedup"], gates_spec["gate_4_throughput_vram_and_100hz_nvml"]
+        worst_err = max(a["max_abs_err"] for a in v6["parity_and_safety"].values() if isinstance(a, dict))
+        expected = [
+            (quality["final_v6_t8192_bpb"], g1["final_v6_t8192_bpb_max"], "max"),
+            (data["bpb"]["V5"] - quality["final_v6_t8192_bpb"], g1["v5_improvement_bpb_min"], "min"),
+            (bench["b16_speedup_vs_b1"], g3["b16_speedup_vs_b1_min"], "min"),
+            (arms["b16_k1_wb1"]["toks"], g4["b16_wb1_toks_min"], "min"),
+            (arms["b1_k1_wb1"]["toks"], g4["b1_wb1_toks_min"], "min"),
+            (quality["peak_train_vram_gib"], g4["peak_train_vram_gib_max"], "max"),
+            (bench["infer_allocated_mib"], g4["peak_infer_vram_gib_max"] * 1024, "max"),
+            (bench["woodbury_overhead_pct"], g3["woodbury_overhead_pct_max"], "max"),
+            (sass["bench"]["cuobj_max_reg"], g2["max_regs_per_kernel"], "max"),
+            (worst_err, g2["parity_max_abs_err_max"], "max"),
+        ]
+        self.assertEqual(len(data["gates"]), len(expected))
+        missed = []
+        for gate, (value, target, direction) in zip(data["gates"], expected):
+            self.assertLess(abs(gate["value"] - value), 1e-3 * abs(value), gate["name"])
+            self.assertEqual((gate["target"], gate["dir"]), (target, direction), gate["name"])
+            if (value > target) if direction == "max" else (value < target):
+                missed.append(gate["name"])
+        self.assertEqual(missed, ["Speed, 1 stream, bytes/s", "Training memory, GiB"])
+        self.assertFalse(v6["overall_pass"], "the page says V6 missed its overall verdict")
+
+        # Every figure in the context chart and the idea list is taken from the scorecard.
+        scorecard = (REPO_ROOT / "research" / "SCORECARD_S106_S114.md").read_bytes().decode("utf-8")
+        for row in data["context"]:
+            self.assertIn(f"{row['bpb']:.4f}", scorecard, row["name"])
+        counts: dict = {}
+        for idea in data["ideas"]:
+            counts[idea["verdict"]] = counts.get(idea["verdict"], 0) + 1
+            for number in re.findall(r"\d+\.\d+", idea["result"]):
+                self.assertIn(number, scorecard, f"{idea['id']}: {number} not in scorecard")
+        self.assertEqual(counts, {"confirmed": 4, "partial": 4, "falsified": 6})
+
+    def test_12_explainer_math(self) -> None:
+        out = run_page_model("""
+const end = (w, one) => { const s = wordStates(w, one); return s[s.length - 1]; };
+const inputs = Array.from({ length: 32 }, (_, k) => cayley(Math.sin(k), Math.cos(2 * k), Math.sin(3 * k + 1)));
+const seq = sequentialScan(inputs), par = prefixScan(inputs, 5), short = prefixScan(inputs, 4);
+const gap = (a, b) => Math.max(...a.flatMap((q, i) => q.map((v, c) => Math.abs(v - b[i][c]))));
+const good = encodeBlock([1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0]);
+let single = 0, double = 0;
+for (let i = 0; i < 16; i++) {
+  const a = good.slice(); a[i] ^= 1;
+  const r = checkBlock(a); if (r.status === 'single' && r.pos === i) single++;
+  for (let j = 0; j < i; j++) { const b = a.slice(); b[j] ^= 1; if (checkBlock(b).status === 'double') double++; }
+}
+const codes = Array.from({ length: 260 }, (_, id) => byteCode(id));
+let overlaps = 0;
+for (let i = 0; i < 260; i++) for (let j = 0; j < i; j++) if (codes[i].reduce((s, v, k) => s + v * codes[j][k], 0) !== 0) overlaps++;
+let bend = 0;
+for (let k = 0; k < 40; k++) {
+  const r = 0.15 + 0.25 * k / 39, a = k, b = a + Math.PI * 0.68 + 0.35 * Math.sin(k);
+  const q0 = cayley(r * Math.cos(a), r * Math.sin(a), 0.3 * r * Math.sin(2 * a));
+  const q1 = cayley(r * Math.cos(b), r * Math.sin(b), -0.3 * r * Math.cos(2 * b));
+  const p = beltrami(q0), e = beltrami(q1), d = e.map((v, i) => v - p[i]), n = Math.hypot(...d);
+  for (let s = 0.1; s < 1; s += 0.2) {
+    const m = beltrami(slerp(q0, q1, s)).map((v, i) => v - p[i]);
+    bend = Math.max(bend, Math.hypot(m[1] * d[2] - m[2] * d[1], m[2] * d[0] - m[0] * d[2], m[0] * d[1] - m[1] * d[0]) / n);
+  }
+}
+console.log(JSON.stringify({
+  anyAxis: angleBetween(end('listen', false), end('silent', false)),
+  oneAxis: angleBetween(end('listen', true), end('silent', true)),
+  five: gap(par, seq), four: gap(short, seq),
+  clean: checkBlock(good).status, single, double, overlaps, bend,
+  signs: codes.every((c) => c.length === 512 && c.every((v) => v === 1 || v === -1)),
+  state: V6_STATE_BYTES, cache: cacheBytes(8192)
+}));
+""")
+        # Order matters with free axes and is lost with one shared axis.
+        self.assertGreater(out["anyAxis"], 30.0)
+        self.assertLess(out["oneAxis"], 1e-5)
+        # Five parallel steps equal the sequential product; four are not enough.
+        self.assertLess(out["five"], 1e-12)
+        self.assertGreater(out["four"], 1e-3)
+        # Error-correcting block: every single flip located, every double flip detected.
+        self.assertEqual((out["clean"], out["single"], out["double"]), ("clean", 16, 120))
+        self.assertTrue(out["signs"])
+        self.assertEqual(out["overlaps"], 0)
+        # "Curves to chords": the flattened paths are straight.
+        self.assertLess(out["bend"], 1e-9)
+        # 6 layers x (fast memory + rotations + 8 key and value slots), and a 6-layer 16-bit cache.
+        self.assertEqual(out["state"], 602_112)
+        self.assertEqual(out["cache"], 96 * 1024 * 1024)
 
 
 if __name__ == "__main__":
