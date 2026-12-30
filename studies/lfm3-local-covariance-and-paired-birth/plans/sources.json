@@ -1,0 +1,96 @@
+{
+  "lineages": [
+    {
+      "analysis_unit": "paragraph",
+      "domain": "English encyclopedia",
+      "files": {
+        ".cache/huggingface/hub/datasets--Salesforce--wikitext/snapshots/b08601e04326c79dfdd32d625aee71d232d685c3/wikitext-2-raw-v1/test-00000-of-00001.parquet": "5f1bea067869d04849c0f975a2b29c4ff47d867f484f5010ea5e861eab246d91",
+        ".cache/huggingface/hub/datasets--Salesforce--wikitext/snapshots/b08601e04326c79dfdd32d625aee71d232d685c3/wikitext-2-raw-v1/train-00000-of-00001.parquet": "e83889baabc497075506f91975be5fac0d45c5290b6b20582c8cd1e853d0c9f7",
+        ".cache/huggingface/hub/datasets--Salesforce--wikitext/snapshots/b08601e04326c79dfdd32d625aee71d232d685c3/wikitext-2-raw-v1/validation-00000-of-00001.parquet": "204929b7ff9d6184953f867dedb860e40aa69c078fc1e54b3baaa8fb28511c4c"
+      },
+      "model_tokenizer": "7e226e34bface23ccf6e495d157bf77186c1c30a7659880e1a8994db528c3701",
+      "name": "wiki",
+      "plan_sha256": "592c18ab0335695c7bd0d55c53842763406b88575cd11ea889686701622d41c0",
+      "primary": "mean forward KL raw minus frozen v2, 8 untouched test windows, 64 targets each; local receiver fit on 48 train only, validation descriptive, independent cold replay",
+      "root": "Salesforce/wikitext",
+      "sampling": "official splits, one random word start per paragraph, exclude first 250 test rows",
+      "seed": 6109,
+      "source_lexer": "whitespace word boundaries",
+      "split_digests": {
+        "test": "49a29a5afcb415862cd7ce5dcd5dd95de1c8075d3e170c81faa148f8afadb326",
+        "train": "87193bfa6a5b83d87284c2d00b1a94d684d73cd2dd2bf4ed2b0f212dba2251ad",
+        "validation": "e1f40e49966028e689814588587e1fa0ab151105ce8a3516f4bc4931bc47a9bf"
+      },
+      "split_family": "wikitext-2-raw-v1",
+      "study": "e8ce0fb7ab1ffe521d71caa8cd8477e4851c59115e4ffef78a693f932f4c50de"
+    },
+    {
+      "analysis_unit": "Python problem",
+      "domain": "Python source",
+      "files": {
+        ".cache/huggingface/hub/datasets--google-research-datasets--mbpp/snapshots/4bb6404fdc6cacfda99d4ac4205087b89d32030c/full/test-00000-of-00001.parquet": "566fd53060ffba5766dace1d1e2f4c38906781526de222b0dfbdbc325b696c77",
+        ".cache/huggingface/hub/datasets--google-research-datasets--mbpp/snapshots/4bb6404fdc6cacfda99d4ac4205087b89d32030c/full/train-00000-of-00001.parquet": "09d125ca31edacb7800be8c67c45abff618faf0214ff551291817d06bdb914ae",
+        ".cache/huggingface/hub/datasets--google-research-datasets--mbpp/snapshots/4bb6404fdc6cacfda99d4ac4205087b89d32030c/full/validation-00000-of-00001.parquet": "3f0ec060987432d99fe8fb409d31e6c67445b208a01741c5583517c80a10fe80"
+      },
+      "model_tokenizer": "7e226e34bface23ccf6e495d157bf77186c1c30a7659880e1a8994db528c3701",
+      "name": "python",
+      "plan_sha256": "01bcace524769bf8c17a7324d422a81feb6ef8e6c87987f98414e8a9e8408c52",
+      "primary": "mean forward KL raw minus frozen v2, 8 untouched test windows, 64 targets each; local receiver fit on 48 train only, validation descriptive, independent cold replay",
+      "root": "google-research-datasets/mbpp",
+      "sampling": "official disjoint task ids, def or import starts, code field only",
+      "seed": 6263,
+      "source_lexer": "Python tokenize.NAME",
+      "split_digests": {
+        "test": "0d66914138b442ce1d92705aa43d6b32c1e6aba1c407d5de4c263ef0e4d314e4",
+        "train": "6c53e9de7fc8f6705ed2d247bead6419dbfc3b86b03f496205d21db37c5c07a3",
+        "validation": "8c658066d8522427dcee6e6fec89696c027fc6051053d3ebdcbff3c530b72d17"
+      },
+      "split_family": "full-task-id",
+      "study": "449d72554782a8d49c88a7764e80489fb098f3ab161a0bf395b236e4e8bc0e59"
+    },
+    {
+      "analysis_unit": "text block",
+      "domain": "Arabic historical pharmacology",
+      "files": {
+        "hf-datasets/islamic-scientific-heritage-text/01_medicine/diya_al_din_ibn_al_baytar_593_646h/al_jami_li_mufradat/ibn_al_baytar_jamic_mufradat.jsonl": "d4dbe581b49d2f0bfe28078de0b7398c73ca18977207b2535c77bbc4e103e1ea"
+      },
+      "model_tokenizer": "7e226e34bface23ccf6e495d157bf77186c1c30a7659880e1a8994db528c3701",
+      "name": "arabic",
+      "plan_sha256": "3ce773af664cf92e1fcb215e315e024db23755d55c35323fc0e123bd254f0f1b",
+      "primary": "mean forward KL raw minus frozen v2, 8 untouched test windows, 64 targets each; local receiver fit on 48 train only, validation descriptive, independent cold replay",
+      "root": "hozifa1/islamic-scientific-heritage",
+      "sampling": "one full_text, 256-character blocks in separate 60/20/20 percent bands",
+      "seed": 6407,
+      "source_lexer": "Arabic letter run starts",
+      "split_digests": {
+        "test": "fb4005f7c033f33fcc8ad367f5076bd14a0323a6252f5c93e0eb9e8546f45e01",
+        "train": "b3a6b1870e6c1142d1a85ef51d21c4ec8dad3652883a0951a351bb3d4a140d3a",
+        "validation": "054c6052ec3878af7000464f7f12aafe33121c9cc152eac165f104a9030b7c39"
+      },
+      "split_family": "Ibn al-Baytar al-Jami thirds",
+      "study": "98a4a95d00ea07f13c192c22596d39c3015354f834c9f30abec8d9d7d1c78400"
+    }
+  ],
+  "pins": {
+    ".cache/huggingface/hub/models--LiquidAI--LFM3-1.7B/snapshots/f72dfe953f534820b0cbbbff63b003fd2d43ced5/config.json": "8c6ae8b8f6d88c87cfb98cf4b5e34e943d0ee07e24215c4121b3159a46e1399d",
+    ".cache/huggingface/hub/models--LiquidAI--LFM3-1.7B/snapshots/f72dfe953f534820b0cbbbff63b003fd2d43ced5/model.safetensors": "135922caef64e81e52af88ede8b7c3ddaa9d6da220a9737fb3065275dbfb4330",
+    ".cache/lfm3-gs20/M2.safetensors": "3be69acba9ec2477dccdd2e121b87bd53a7053f3d33228b559bc809e15df050b",
+    ".cache/strike18-lfm3/A.safetensors": "6546b73dbdb89d01b173a90a7a273e66366b8e78cb0c30dcd13e39b823cd352d",
+    ".cache/strike18-lfm3/data.json": "f10bb1bd45ce00180930a24c2364f6c80109e420881e3b683837147622c522b2",
+    "hf-releases/LFM3-1.7B-SphereMap-LUT4-Deconv-v2/config.json": "8c6ae8b8f6d88c87cfb98cf4b5e34e943d0ee07e24215c4121b3159a46e1399d",
+    "hf-releases/LFM3-1.7B-SphereMap-LUT4-Deconv-v2/lut4.py": "a6ad651276b996139c37b02da9d1495f51dadb7b96faa6dc277dbc362cf28f6d",
+    "hf-releases/LFM3-1.7B-SphereMap-LUT4-Deconv-v2/model.safetensors": "91f2e25a829e59513b9ae7ba07040d4cd68f44c20c571e66de191a2b2ba44e1a",
+    "hf-releases/LFM3-1.7B-SphereMap-LUT4-Deconv-v2/tokenizer.json": "7e226e34bface23ccf6e495d157bf77186c1c30a7659880e1a8994db528c3701",
+    "hf-releases/LFM3-1.7B-SphereMap-LUT4-Deconv/model.safetensors": "a2730da080b02fb0f8ac1743e003b2590612a2d5a5de9b6b42346d2f3d87f586"
+  },
+  "preparer": "a95909ee6a9d04c60e82b86ae30727077432586ec2c1d0390d944c6f489b0b19",
+  "upstream_clone": [
+    1,
+    "vetoed_single_lineage"
+  ],
+  "upstream_gate_sha256": "25dc2e74cad381168fed9a630c48f62e9756aa82022c70742ea08c0fc0863753",
+  "upstream_gate_with_unit_gain": [
+    3,
+    "accepted"
+  ]
+}

@@ -1,0 +1,21 @@
+PREREGISTRATION.json: OK
+guard: idle board confirmed, covariance.py wiki cold
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+wiki True raw_lut4 0.09665864063827316 0.0 2.996989833
+wiki True ema_ctrl 0.0962806871069597 0.0 3.0112247090000004
+wiki True blind_pair 0.10143279606919603 0.0 3.028354353
+wiki True u7_observer 0.0988126893928272 0.0 3.076756247
+wiki True m2_cov 0.0718664334729133 0.0 3.082621966
+wiki True observer_m2 0.07595316091041136 0.0 3.0527496000000003
+wiki True reflected_null 0.18227812469038274 0.0 3.053885188
+wiki True shuffled_null 0.10969708623090074 0.0 3.0488578310000003
+wiki True reversed_null 0.0983382118849919 0.0 3.0647950780000004
+wiki_cold {'prereg': 'b5a7ae92442e226e594a84c32697e3ba7bc8f8a4b29bf7f43405ce8297b383be', 'device': 'NVIDIA GeForce RTX 3080 Laptop GPU', 'torch': '2.15.0+cu132', 'triton': '3.9.0', 'peak_allocated': 3918492672, 'peak_reserved': 3938451456, 'peak_nvml': 4283629568, 'cleanup_bytes': 0, 'script': 'ff3662ca5e1f8494ae7a07454d53a1d4b5c799a2e977525845443c749988e443', 'common': 'aed7106f28bbaafc377ddfc33511bd68d92e7c77f91d84d1ba6fc0caad32b808', 'runtime': '5d080fb2eb39b64c9d6fc11df7bc7f91db481615bc6a4cb342ff00ada27165cc'}
+
+real	0m47.537s
+user	0m42.227s
+sys	0m9.157s
+post_exit_mib=2 rc=0

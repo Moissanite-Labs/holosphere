@@ -1,0 +1,97 @@
+{
+  "clones": {
+    "effective_lineages": 1,
+    "groups": [
+      [
+        "study:e8ce0fb7ab1ffe521d71caa8cd8477e4851c59115e4ffef78a693f932f4c50de",
+        [
+          "test",
+          "train",
+          "validation"
+        ]
+      ]
+    ],
+    "qualifying_lineages": 1,
+    "status": "vetoed_single_lineage",
+    "unresolved_splits": []
+  },
+  "exact_gain": {
+    "arabic": "1836212607574977/50000000000000000",
+    "python": "92970323198253/5000000000000000",
+    "wiki": "1239610358267993/50000000000000000"
+  },
+  "gate": "25dc2e74cad381168fed9a630c48f62e9756aa82022c70742ea08c0fc0863753",
+  "independent": {
+    "effective_lineages": 3,
+    "groups": [
+      [
+        "study:449d72554782a8d49c88a7764e80489fb098f3ab161a0bf395b236e4e8bc0e59",
+        [
+          "python"
+        ]
+      ],
+      [
+        "study:98a4a95d00ea07f13c192c22596d39c3015354f834c9f30abec8d9d7d1c78400",
+        [
+          "arabic"
+        ]
+      ],
+      [
+        "study:e8ce0fb7ab1ffe521d71caa8cd8477e4851c59115e4ffef78a693f932f4c50de",
+        [
+          "wiki"
+        ]
+      ]
+    ],
+    "qualifying_lineages": 3,
+    "status": "accepted",
+    "unresolved_splits": []
+  },
+  "permuted": {
+    "effective_lineages": 3,
+    "groups": [
+      [
+        "study:449d72554782a8d49c88a7764e80489fb098f3ab161a0bf395b236e4e8bc0e59",
+        [
+          "python"
+        ]
+      ],
+      [
+        "study:98a4a95d00ea07f13c192c22596d39c3015354f834c9f30abec8d9d7d1c78400",
+        [
+          "arabic"
+        ]
+      ],
+      [
+        "study:e8ce0fb7ab1ffe521d71caa8cd8477e4851c59115e4ffef78a693f932f4c50de",
+        [
+          "wiki"
+        ]
+      ]
+    ],
+    "qualifying_lineages": 3,
+    "status": "accepted",
+    "unresolved_splits": []
+  },
+  "pooled": {
+    "effective_lineages": 1,
+    "groups": [
+      [
+        "study:one pooled selection",
+        [
+          "arabic",
+          "python",
+          "wiki"
+        ]
+      ]
+    ],
+    "qualifying_lineages": 1,
+    "status": "vetoed_single_lineage",
+    "unresolved_splits": []
+  },
+  "states": {
+    "arabic": "verified",
+    "python": "verified",
+    "wiki": "verified"
+  }
+}

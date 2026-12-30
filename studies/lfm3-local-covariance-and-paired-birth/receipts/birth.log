@@ -1,0 +1,17 @@
+PREREGISTRATION.json: OK
+guard: idle board confirmed, birth.py
+wiki 6061 {'shock': 0.0, 'logit_shock': 0.0, 'eta': 1e-05, 'g2': 0.1807341875072722, 'predicted': -3.614683750145444e-06, 'actual': -3.6146709563311674e-06, 'residual': 1.279381427662647e-11, 'bound': 1.765414686446736e-10, 'opposite': 0.0, 'held_bit_errors': 0, 'held_shock': 0.0} 993
+wiki 6067 {'shock': 0.0, 'logit_shock': 0.0, 'eta': 1e-05, 'g2': 0.1930595408910097, 'predicted': -3.861190817820194e-06, 'actual': -3.861168273777693e-06, 'residual': 2.2544042501188217e-11, 'bound': 1.9963468348473224e-10, 'opposite': 0.0, 'held_bit_errors': 0, 'held_shock': 0.0} 992
+wiki 6073 {'shock': 0.0, 'logit_shock': 0.0, 'eta': 1e-05, 'g2': 0.25777581394650817, 'predicted': -5.155516278930164e-06, 'actual': -5.155460255812372e-06, 'residual': 5.6023117792254346e-11, 'bound': 3.8160486489336796e-10, 'opposite': 0.0, 'held_bit_errors': 0, 'held_shock': 0.0} 978
+python 6061 {'shock': 0.0, 'logit_shock': 0.0, 'eta': 1e-05, 'g2': 0.19980813635975703, 'predicted': -3.996162727195141e-06, 'actual': -3.996138342676758e-06, 'residual': 2.4384518382831034e-11, 'bound': 1.992873445005595e-10, 'opposite': 0.0, 'held_bit_errors': 0, 'held_shock': 0.0} 994
+python 6067 {'shock': 0.0, 'logit_shock': 0.0, 'eta': 1e-05, 'g2': 0.2554859895580073, 'predicted': -5.109719791160146e-06, 'actual': -5.109704174000029e-06, 'residual': 1.5617160116549085e-11, 'bound': 2.1058094059953486e-10, 'opposite': 0.0, 'held_bit_errors': 0, 'held_shock': 0.0} 985
+python 6073 {'shock': 0.0, 'logit_shock': 0.0, 'eta': 1e-05, 'g2': 0.10323901312370781, 'predicted': -2.0647802624741562e-06, 'actual': -2.0647730514244955e-06, 'residual': 7.2110496607003796e-12, 'bound': 4.629296041826399e-11, 'opposite': 0.0, 'held_bit_errors': 0, 'held_shock': 0.0} 974
+arabic 6061 {'shock': 0.0, 'logit_shock': 0.0, 'eta': 1e-05, 'g2': 0.15070386853554996, 'predicted': -3.0140773707109994e-06, 'actual': -3.0140586518845325e-06, 'residual': 1.871882646691233e-11, 'bound': 1.8683678698803265e-10, 'opposite': 0.0, 'held_bit_errors': 0, 'held_shock': 0.0} 964
+arabic 6067 {'shock': 0.0, 'logit_shock': 0.0, 'eta': 1e-05, 'g2': 0.19651778580533152, 'predicted': -3.930355716106631e-06, 'actual': -3.930275878527567e-06, 'residual': 7.983757906372706e-11, 'bound': 2.3047219135288625e-10, 'opposite': 0.0, 'held_bit_errors': 0, 'held_shock': 0.0} 986
+arabic 6073 {'shock': 0.0, 'logit_shock': 0.0, 'eta': 1e-05, 'g2': 0.32195129198851535, 'predicted': -6.439025839770308e-06, 'actual': -6.438800265295974e-06, 'residual': 2.2557447433361447e-10, 'bound': 5.116184668505345e-10, 'opposite': 0.0, 'held_bit_errors': 0, 'held_shock': 0.0} 973
+birth {'prereg': 'b5a7ae92442e226e594a84c32697e3ba7bc8f8a4b29bf7f43405ce8297b383be', 'device': 'NVIDIA GeForce RTX 3080 Laptop GPU', 'torch': '2.15.0+cu132', 'triton': '3.9.0', 'peak_allocated': 38388736, 'peak_reserved': 71303168, 'peak_nvml': 613613568, 'cleanup_bytes': 0, 'script': '580fbf0a6749612f7e2b4d847b11ef69b02ddd4c9a9387731779c3103f93820e', 'common': 'aed7106f28bbaafc377ddfc33511bd68d92e7c77f91d84d1ba6fc0caad32b808', 'runtime': '5d080fb2eb39b64c9d6fc11df7bc7f91db481615bc6a4cb342ff00ada27165cc'}
+
+real	0m11.032s
+user	0m9.437s
+sys	0m1.044s
+post_exit_mib=2 rc=0
