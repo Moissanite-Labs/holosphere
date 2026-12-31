@@ -1,0 +1,140 @@
+{
+  "all_passed": true,
+  "certificate_sha256": "239fd1b87474d2a5fe90b1ce63b367acaa6e89d853a53a90b71e80aaf5867a6c",
+  "payload_sha256": "faad3ef07366d3e226e07253ca669d07c6bb809e4cc9be62cdebad7ff3bc2c15",
+  "prereg_w13_sha256": "a3db34dbfd54fb4b081483b614f1a409434a35d009e84c09f7daa8d3deefa3cd",
+  "schema": "aletheia.s131.rational_cayley_steering.v1",
+  "t1_norm_and_so_d": {
+    "cases": [
+      {
+        "alpha": "3/2",
+        "c_sq": "9/16",
+        "case_passed": true,
+        "cayley_norm_sq": "1/1",
+        "det_q": "1/1",
+        "dim": 4,
+        "label": "s3_pure_tangent",
+        "naive_additive_norm_sq": "13/4"
+      },
+      {
+        "alpha": "4/3",
+        "c_sq": "33/49",
+        "case_passed": true,
+        "cayley_norm_sq": "1/1",
+        "det_q": "1/1",
+        "dim": 4,
+        "label": "s3_non_tangent",
+        "naive_additive_norm_sq": "51/7"
+      },
+      {
+        "alpha": "5/4",
+        "c_sq": "31/64",
+        "case_passed": true,
+        "cayley_norm_sq": "1/1",
+        "det_q": "1/1",
+        "dim": 8,
+        "label": "s7_non_tangent",
+        "naive_additive_norm_sq": "205/64"
+      }
+    ],
+    "passed": true,
+    "radial_additive_norm_sq": "4/1",
+    "radial_parallel_immune": true,
+    "theorem_id": "T1_H3B_NORM_AND_SO_D_LINEAR_SYSTEM"
+  },
+  "t2_monotonicity_splash_loopcd": {
+    "exact_peak_at_c_eq_1": true,
+    "passed": true,
+    "strict_monotone_0_to_1": true,
+    "strict_post_peak_saturation": true,
+    "sweep": [
+      {
+        "align_v": "8/17",
+        "alpha": "1/2",
+        "c": "1/4",
+        "chord_sq": "4/17",
+        "dot_h": "15/17",
+        "loopcd_contract_ratio": "17/65",
+        "splash864_alpha_eff": "8/15",
+        "step_passed": true
+      },
+      {
+        "align_v": "4/5",
+        "alpha": "1/1",
+        "c": "1/2",
+        "chord_sq": "4/5",
+        "dot_h": "3/5",
+        "loopcd_contract_ratio": "5/17",
+        "splash864_alpha_eff": "4/3",
+        "step_passed": true
+      },
+      {
+        "align_v": "24/25",
+        "alpha": "3/2",
+        "c": "3/4",
+        "chord_sq": "36/25",
+        "dot_h": "7/25",
+        "loopcd_contract_ratio": "25/73",
+        "splash864_alpha_eff": "24/7",
+        "step_passed": true
+      },
+      {
+        "align_v": "1/1",
+        "alpha": "2/1",
+        "c": "1/1",
+        "chord_sq": "2/1",
+        "dot_h": "0/1",
+        "loopcd_contract_ratio": "2/5",
+        "splash864_alpha_eff": "pole_pi_over_2",
+        "step_passed": true
+      },
+      {
+        "align_v": "12/13",
+        "alpha": "3/1",
+        "c": "3/2",
+        "chord_sq": "36/13",
+        "dot_h": "-5/13",
+        "loopcd_contract_ratio": "13/25",
+        "splash864_alpha_eff": "pole_pi_over_2",
+        "step_passed": true
+      },
+      {
+        "align_v": "4/5",
+        "alpha": "4/1",
+        "c": "2/1",
+        "chord_sq": "16/5",
+        "dot_h": "-3/5",
+        "loopcd_contract_ratio": "5/8",
+        "splash864_alpha_eff": "pole_pi_over_2",
+        "step_passed": true
+      },
+      {
+        "align_v": "8/17",
+        "alpha": "8/1",
+        "c": "4/1",
+        "chord_sq": "64/17",
+        "dot_h": "-15/17",
+        "loopcd_contract_ratio": "17/20",
+        "splash864_alpha_eff": "pole_pi_over_2",
+        "step_passed": true
+      }
+    ],
+    "theorem_id": "T2_MONOTONICITY_SPLASH864_AND_LOOPCD"
+  },
+  "t3_orthogonal_w13_obs4b": {
+    "alpha": "1/1",
+    "base_u_enc_dot_h": "4/5",
+    "passed": true,
+    "plane_attr_e1_readout": "12/25",
+    "plane_orth_retention_sq": "1/1",
+    "plane_u_enc_dot_h_prime": "4/5",
+    "splash864_beta_matched": "4/3",
+    "splash864_orth_retention_sq": "9/25",
+    "tan_orth_retention_sq": "9/25",
+    "tan_u_enc_dot_h_prime": "12/25",
+    "theorem_id": "T3_ORTHOGONAL_INVARIANCE_AND_W13_OBS4B",
+    "unencoded_zero_leak": true,
+    "w13_obs4b_shrinkage_certified": true
+  },
+  "zero_floats": true
+}
