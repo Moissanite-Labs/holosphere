@@ -1,0 +1,801 @@
+'HigherRankBarrington.CSemi' does not depend on any axioms
+'HigherRankBarrington.CSemi.casesOn' does not depend on any axioms
+'HigherRankBarrington.CSemi.noConfusion' does not depend on any axioms
+'HigherRankBarrington.CSemi.recOn' does not depend on any axioms
+'HigherRankBarrington.CSemi.mk' does not depend on any axioms
+'HigherRankBarrington.CSemi.mk.noConfusion' does not depend on any axioms
+'HigherRankBarrington.CSemi.toAdd' does not depend on any axioms
+'HigherRankBarrington.CSemi.toMul' does not depend on any axioms
+'HigherRankBarrington.CSemi.nat' does not depend on any axioms
+'HigherRankBarrington.CSemi.add_assoc' does not depend on any axioms
+'HigherRankBarrington.CSemi.add_comm' does not depend on any axioms
+'HigherRankBarrington.CSemi.mul_assoc' does not depend on any axioms
+'HigherRankBarrington.CSemi.mul_comm' does not depend on any axioms
+'HigherRankBarrington.CSemi.mul_add' does not depend on any axioms
+'HigherRankBarrington.CSemi.zero_add' does not depend on any axioms
+'HigherRankBarrington.CSemi.zero_mul' does not depend on any axioms
+'HigherRankBarrington.CSemi.one_mul' does not depend on any axioms
+'HigherRankBarrington.CSemi.nat_succ' does not depend on any axioms
+'HigherRankBarrington.CRing' does not depend on any axioms
+'HigherRankBarrington.CRing.casesOn' does not depend on any axioms
+'HigherRankBarrington.CRing.noConfusion' does not depend on any axioms
+'HigherRankBarrington.CRing.recOn' does not depend on any axioms
+'HigherRankBarrington.CRing.mk' does not depend on any axioms
+'HigherRankBarrington.CRing.mk.noConfusion' does not depend on any axioms
+'HigherRankBarrington.CRing.toCSemi' does not depend on any axioms
+'HigherRankBarrington.CRing.toNeg' does not depend on any axioms
+'HigherRankBarrington.CRing.toSub' does not depend on any axioms
+'HigherRankBarrington.CRing.add_neg' does not depend on any axioms
+'HigherRankBarrington.CRing.sub_eq' does not depend on any axioms
+'HigherRankBarrington.instOfNatCSemi' does not depend on any axioms
+'HigherRankBarrington.npow' does not depend on any axioms
+'HigherRankBarrington.instPowCSemi' does not depend on any axioms
+'HigherRankBarrington.add_zero'' does not depend on any axioms
+'HigherRankBarrington.mul_zero'' does not depend on any axioms
+'HigherRankBarrington.mul_one'' does not depend on any axioms
+'HigherRankBarrington.add_mul'' does not depend on any axioms
+'HigherRankBarrington.add_left_comm'' does not depend on any axioms
+'HigherRankBarrington.mul_left_comm'' does not depend on any axioms
+'HigherRankBarrington.add_add_comm'' does not depend on any axioms
+'HigherRankBarrington.mul_mul_comm'' does not depend on any axioms
+'HigherRankBarrington.nat_add' does not depend on any axioms
+'HigherRankBarrington.nat_mul' does not depend on any axioms
+'HigherRankBarrington.lk' does not depend on any axioms
+'HigherRankBarrington.evM' does not depend on any axioms
+'HigherRankBarrington.evP' does not depend on any axioms
+'HigherRankBarrington.mergeAux' does not depend on any axioms
+'HigherRankBarrington.merge' does not depend on any axioms
+'HigherRankBarrington.cmpM' does not depend on any axioms
+'HigherRankBarrington.addAux' does not depend on any axioms
+'HigherRankBarrington.addP' does not depend on any axioms
+'HigherRankBarrington.scaleP' does not depend on any axioms
+'HigherRankBarrington.mulS' does not depend on any axioms
+'HigherRankBarrington.altP' does not depend on any axioms
+'HigherRankBarrington.mulGo' does not depend on any axioms
+'HigherRankBarrington.mulP' does not depend on any axioms
+'HigherRankBarrington.eqM' does not depend on any axioms
+'HigherRankBarrington.eqP' does not depend on any axioms
+'HigherRankBarrington.beq_sound' does not depend on any axioms
+'HigherRankBarrington.cmpM_eq' does not depend on any axioms
+'HigherRankBarrington.eqM_sound' does not depend on any axioms
+'HigherRankBarrington.eqP_sound' does not depend on any axioms
+'HigherRankBarrington.evM_mergeAux' does not depend on any axioms
+'HigherRankBarrington.evM_merge' does not depend on any axioms
+'HigherRankBarrington.evP_addAux' does not depend on any axioms
+'HigherRankBarrington.evP_addP' does not depend on any axioms
+'HigherRankBarrington.evP_scaleP' does not depend on any axioms
+'HigherRankBarrington.evP_mulS' does not depend on any axioms
+'HigherRankBarrington.evP_altP' does not depend on any axioms
+'HigherRankBarrington.evP_mulGo' does not depend on any axioms
+'HigherRankBarrington.evP_mulP' does not depend on any axioms
+'HigherRankBarrington.powP' does not depend on any axioms
+'HigherRankBarrington.evP_one' does not depend on any axioms
+'HigherRankBarrington.evP_powP' does not depend on any axioms
+'HigherRankBarrington.consP' does not depend on any axioms
+'HigherRankBarrington.cancAux' does not depend on any axioms
+'HigherRankBarrington.canc' does not depend on any axioms
+'HigherRankBarrington.evP_consP' does not depend on any axioms
+'HigherRankBarrington.sub_balance' does not depend on any axioms
+'HigherRankBarrington.evP_cancAux' does not depend on any axioms
+'HigherRankBarrington.evP_canc' does not depend on any axioms
+'HigherRankBarrington.Ex' does not depend on any axioms
+'HigherRankBarrington.Ex.below' does not depend on any axioms
+'HigherRankBarrington.Ex.brecOn' does not depend on any axioms
+'HigherRankBarrington.Ex.casesOn' does not depend on any axioms
+'HigherRankBarrington.Ex.ctorElim' does not depend on any axioms
+'HigherRankBarrington.Ex.noConfusion' does not depend on any axioms
+'HigherRankBarrington.Ex.recOn' does not depend on any axioms
+'HigherRankBarrington.Ex.num' does not depend on any axioms
+'HigherRankBarrington.Ex.num.elim' does not depend on any axioms
+'HigherRankBarrington.Ex.num.noConfusion' does not depend on any axioms
+'HigherRankBarrington.Ex.var' does not depend on any axioms
+'HigherRankBarrington.Ex.var.elim' does not depend on any axioms
+'HigherRankBarrington.Ex.var.noConfusion' does not depend on any axioms
+'HigherRankBarrington.Ex.add' does not depend on any axioms
+'HigherRankBarrington.Ex.add.elim' does not depend on any axioms
+'HigherRankBarrington.Ex.add.noConfusion' does not depend on any axioms
+'HigherRankBarrington.Ex.mul' does not depend on any axioms
+'HigherRankBarrington.Ex.mul.elim' does not depend on any axioms
+'HigherRankBarrington.Ex.mul.noConfusion' does not depend on any axioms
+'HigherRankBarrington.Ex.neg' does not depend on any axioms
+'HigherRankBarrington.Ex.neg.elim' does not depend on any axioms
+'HigherRankBarrington.Ex.neg.noConfusion' does not depend on any axioms
+'HigherRankBarrington.Ex.sub' does not depend on any axioms
+'HigherRankBarrington.Ex.sub.elim' does not depend on any axioms
+'HigherRankBarrington.Ex.sub.noConfusion' does not depend on any axioms
+'HigherRankBarrington.Ex.pow' does not depend on any axioms
+'HigherRankBarrington.Ex.pow.elim' does not depend on any axioms
+'HigherRankBarrington.Ex.pow.noConfusion' does not depend on any axioms
+'HigherRankBarrington.instAddEx' does not depend on any axioms
+'HigherRankBarrington.instMulEx' does not depend on any axioms
+'HigherRankBarrington.instSubEx' does not depend on any axioms
+'HigherRankBarrington.instNegEx' does not depend on any axioms
+'HigherRankBarrington.instOfNatEx' does not depend on any axioms
+'HigherRankBarrington.numP' does not depend on any axioms
+'HigherRankBarrington.Ex.nf' does not depend on any axioms
+'HigherRankBarrington.Ex.nf.go' does not depend on any axioms
+'HigherRankBarrington.chk' does not depend on any axioms
+'HigherRankBarrington.Ex.ev' does not depend on any axioms
+'HigherRankBarrington.add_right_cancel'' does not depend on any axioms
+'HigherRankBarrington.Rp' does not depend on any axioms
+'HigherRankBarrington.Rp.canc' does not depend on any axioms
+'HigherRankBarrington.Rp.add' does not depend on any axioms
+'HigherRankBarrington.neg_mul'' does not depend on any axioms
+'HigherRankBarrington.Rp.neg' does not depend on any axioms
+'HigherRankBarrington.Rp.mul' does not depend on any axioms
+'HigherRankBarrington.Rp.one' does not depend on any axioms
+'HigherRankBarrington.Rp.powGo' does not depend on any axioms
+'HigherRankBarrington.nf_sound' does not depend on any axioms
+'HigherRankBarrington.chk_sound' does not depend on any axioms
+'HigherRankBarrington.Lk' does not depend on any axioms
+'HigherRankBarrington.Lk.casesOn' does not depend on any axioms
+'HigherRankBarrington.Lk.recOn' does not depend on any axioms
+'HigherRankBarrington.Lk.mk' does not depend on any axioms
+'HigherRankBarrington.Lk.eq' does not depend on any axioms
+'HigherRankBarrington.lk0' does not depend on any axioms
+'HigherRankBarrington.lk1' does not depend on any axioms
+'HigherRankBarrington.lk2' does not depend on any axioms
+'HigherRankBarrington.lk3' does not depend on any axioms
+'HigherRankBarrington.lk4' does not depend on any axioms
+'HigherRankBarrington.lk5' does not depend on any axioms
+'HigherRankBarrington.lk6' does not depend on any axioms
+'HigherRankBarrington.lk7' does not depend on any axioms
+'HigherRankBarrington.lk8' does not depend on any axioms
+'HigherRankBarrington.lk9' does not depend on any axioms
+'HigherRankBarrington.lk10' does not depend on any axioms
+'HigherRankBarrington.lk11' does not depend on any axioms
+'HigherRankBarrington.lk12' does not depend on any axioms
+'HigherRankBarrington.lk13' does not depend on any axioms
+'HigherRankBarrington.lk14' does not depend on any axioms
+'HigherRankBarrington.lk15' does not depend on any axioms
+'HigherRankBarrington.lk16' does not depend on any axioms
+'HigherRankBarrington.lk17' does not depend on any axioms
+'HigherRankBarrington.lk18' does not depend on any axioms
+'HigherRankBarrington.lk19' does not depend on any axioms
+'HigherRankBarrington.Rf' does not depend on any axioms
+'HigherRankBarrington.Rf.casesOn' does not depend on any axioms
+'HigherRankBarrington.Rf.recOn' does not depend on any axioms
+'HigherRankBarrington.Rf.mk' does not depend on any axioms
+'HigherRankBarrington.Rf.eq' does not depend on any axioms
+'HigherRankBarrington.rfAdd' does not depend on any axioms
+'HigherRankBarrington.rfMul' does not depend on any axioms
+'HigherRankBarrington.rfSub' does not depend on any axioms
+'HigherRankBarrington.rfNeg' does not depend on any axioms
+'HigherRankBarrington.rfPow' does not depend on any axioms
+'HigherRankBarrington.rfNum' does not depend on any axioms
+'HigherRankBarrington.rfNat' does not depend on any axioms
+'HigherRankBarrington.rfVar' does not depend on any axioms
+'HigherRankBarrington.ring_eq' does not depend on any axioms
+'HigherRankBarrington.lc1' does not depend on any axioms
+'HigherRankBarrington.stepc' does not depend on any axioms
+'HigherRankBarrington.lc2' does not depend on any axioms
+'HigherRankBarrington.lc3' does not depend on any axioms
+'HigherRankBarrington.lc4' does not depend on any axioms
+'HigherRankBarrington.lcx1' does not depend on any axioms
+'HigherRankBarrington.lcx2' does not depend on any axioms
+'HigherRankBarrington.lcx3' does not depend on any axioms
+'HigherRankBarrington.lcx4' does not depend on any axioms
+'HigherRankBarrington.X' does not depend on any axioms
+'HigherRankBarrington.instPowEx' does not depend on any axioms
+'HigherRankBarrington.monEx' does not depend on any axioms
+'HigherRankBarrington.termEx' does not depend on any axioms
+'HigherRankBarrington.alt' does not depend on any axioms
+'HigherRankBarrington.pkGo' does not depend on any axioms
+'HigherRankBarrington.pk' does not depend on any axioms
+'HigherRankBarrington.RelsHold' does not depend on any axioms
+'HigherRankBarrington.relL' does not depend on any axioms
+'HigherRankBarrington.relR' does not depend on any axioms
+'HigherRankBarrington.rel_eq' does not depend on any axioms
+'HigherRankBarrington.cert' does not depend on any axioms
+'HigherRankBarrington.ORing' does not depend on any axioms
+'HigherRankBarrington.ORing.casesOn' does not depend on any axioms
+'HigherRankBarrington.ORing.noConfusion' does not depend on any axioms
+'HigherRankBarrington.ORing.recOn' does not depend on any axioms
+'HigherRankBarrington.ORing.mk' does not depend on any axioms
+'HigherRankBarrington.ORing.mk.noConfusion' does not depend on any axioms
+'HigherRankBarrington.ORing.toCRing' does not depend on any axioms
+'HigherRankBarrington.ORing.toLE' does not depend on any axioms
+'HigherRankBarrington.ORing.toLT' does not depend on any axioms
+'HigherRankBarrington.ORing.lt_irrefl' does not depend on any axioms
+'HigherRankBarrington.ORing.lt_trans' does not depend on any axioms
+'HigherRankBarrington.ORing.lt_tri' does not depend on any axioms
+'HigherRankBarrington.ORing.le_iff' does not depend on any axioms
+'HigherRankBarrington.ORing.add_lt_add_left' does not depend on any axioms
+'HigherRankBarrington.ORing.mul_pos' does not depend on any axioms
+'HigherRankBarrington.ORing.zero_lt_one' does not depend on any axioms
+'HigherRankBarrington.OField' does not depend on any axioms
+'HigherRankBarrington.OField.casesOn' does not depend on any axioms
+'HigherRankBarrington.OField.noConfusion' does not depend on any axioms
+'HigherRankBarrington.OField.recOn' does not depend on any axioms
+'HigherRankBarrington.OField.mk' does not depend on any axioms
+'HigherRankBarrington.OField.mk.noConfusion' does not depend on any axioms
+'HigherRankBarrington.OField.toInv' does not depend on any axioms
+'HigherRankBarrington.OField.toORing' does not depend on any axioms
+'HigherRankBarrington.OField.mul_inv' does not depend on any axioms
+'HigherRankBarrington.le_refl' does not depend on any axioms
+'HigherRankBarrington.le_of_eq' does not depend on any axioms
+'HigherRankBarrington.le_of_lt' does not depend on any axioms
+'HigherRankBarrington.lt_of_le_of_lt' does not depend on any axioms
+'HigherRankBarrington.lt_of_lt_of_le' does not depend on any axioms
+'HigherRankBarrington.le_trans' does not depend on any axioms
+'HigherRankBarrington.not_le_of_lt' does not depend on any axioms
+'HigherRankBarrington.ne_of_lt' does not depend on any axioms
+'HigherRankBarrington.ne_of_gt' does not depend on any axioms
+'HigherRankBarrington.lt_or_le' does not depend on any axioms
+'HigherRankBarrington.le_antisymm' does not depend on any axioms
+'HigherRankBarrington.lt_shift' does not depend on any axioms
+'HigherRankBarrington.le_shift' does not depend on any axioms
+'HigherRankBarrington.le_shift1' does not depend on any axioms
+'HigherRankBarrington.lt_shift1' does not depend on any axioms
+'HigherRankBarrington.sub_nonneg' does not depend on any axioms
+'HigherRankBarrington.sub_pos' does not depend on any axioms
+'HigherRankBarrington.le_of_sub' does not depend on any axioms
+'HigherRankBarrington.lt_of_sub' does not depend on any axioms
+'HigherRankBarrington.add_nonneg' does not depend on any axioms
+'HigherRankBarrington.add_pos' does not depend on any axioms
+'HigherRankBarrington.add_pos'' does not depend on any axioms
+'HigherRankBarrington.add_le_add' does not depend on any axioms
+'HigherRankBarrington.mul_nonneg' does not depend on any axioms
+'HigherRankBarrington.mul_ne_zero' does not depend on any axioms
+'HigherRankBarrington.eq_zero_of_mul' does not depend on any axioms
+'HigherRankBarrington.mul_cancel' does not depend on any axioms
+'HigherRankBarrington.sq_nonneg' does not depend on any axioms
+'HigherRankBarrington.nonneg_of_mul' does not depend on any axioms
+'HigherRankBarrington.pos_of_mul' does not depend on any axioms
+'HigherRankBarrington.le_of_mul_le' does not depend on any axioms
+'HigherRankBarrington.lt_of_mul_lt' does not depend on any axioms
+'HigherRankBarrington.mul_le_mul_left' does not depend on any axioms
+'HigherRankBarrington.zero_le_one' does not depend on any axioms
+'HigherRankBarrington.nat_nonneg' does not depend on any axioms
+'HigherRankBarrington.nat_pos' does not depend on any axioms
+'HigherRankBarrington.lit_pos' does not depend on any axioms
+'HigherRankBarrington.lit_ne' does not depend on any axioms
+'HigherRankBarrington.pow_ne' does not depend on any axioms
+'HigherRankBarrington.two_pos' does not depend on any axioms
+'HigherRankBarrington.lt_of_sq_lt' does not depend on any axioms
+'HigherRankBarrington.eq_of_sq_eq' does not depend on any axioms
+'HigherRankBarrington.eq_zero_of_sq' does not depend on any axioms
+'HigherRankBarrington.le_lcx1' does not depend on any axioms
+'HigherRankBarrington.lt_lcx1' does not depend on any axioms
+'HigherRankBarrington.le_lcx2' does not depend on any axioms
+'HigherRankBarrington.lt_lcx2' does not depend on any axioms
+'HigherRankBarrington.nat_le' does not depend on any axioms
+'HigherRankBarrington.nat_lt' does not depend on any axioms
+'HigherRankBarrington.instORingInt' depends on axioms: [propext]
+'HigherRankBarrington.mkQ' depends on axioms: [propext, Quot.sound]
+'HigherRankBarrington.Rep' does not depend on any axioms
+'HigherRankBarrington.mkQ_rep' depends on axioms: [propext, Quot.sound]
+'HigherRankBarrington.den_pos' depends on axioms: [propext]
+'HigherRankBarrington.rat_den_dvd' depends on axioms: [propext, Quot.sound]
+'HigherRankBarrington.rat_eq_of_cross' depends on axioms: [propext, Quot.sound]
+'HigherRankBarrington.int_cancel' depends on axioms: [propext]
+'HigherRankBarrington.Rep.pos' depends on axioms: [propext]
+'HigherRankBarrington.Rep.uniq' depends on axioms: [propext, Quot.sound]
+'HigherRankBarrington.Rep.self' does not depend on any axioms
+'HigherRankBarrington.rat_lt_iff' depends on axioms: [propext]
+'HigherRankBarrington.Rep.lt_iff' depends on axioms: [propext]
+'HigherRankBarrington.ratAdd' depends on axioms: [propext, Quot.sound]
+'HigherRankBarrington.ratMul' depends on axioms: [propext, Quot.sound]
+'HigherRankBarrington.ratInv' depends on axioms: [propext, Quot.sound]
+'HigherRankBarrington.Rep.add' depends on axioms: [propext, Quot.sound]
+'HigherRankBarrington.Rep.mul' depends on axioms: [propext, Quot.sound]
+'HigherRankBarrington.Rep.neg' depends on axioms: [propext]
+'HigherRankBarrington.ratNat' depends on axioms: [propext, Quot.sound]
+'HigherRankBarrington.ratNat_rep' depends on axioms: [propext, Quot.sound]
+'HigherRankBarrington.ratInv_mul' depends on axioms: [propext, Quot.sound]
+'HigherRankBarrington.rat_lt_tri' depends on axioms: [propext, Quot.sound]
+'HigherRankBarrington.rat_irrefl' depends on axioms: [propext]
+'HigherRankBarrington.rat_le_iff' depends on axioms: [propext, Quot.sound]
+'HigherRankBarrington.rat_lt_trans' depends on axioms: [propext]
+'HigherRankBarrington.instOFieldRat' depends on axioms: [propext, Quot.sound]
+'HigherRankBarrington.ic' does not depend on any axioms
+'HigherRankBarrington.ic_subNatNat' depends on axioms: [propext]
+'HigherRankBarrington.ic_neg' does not depend on any axioms
+'HigherRankBarrington.ic_add' depends on axioms: [propext]
+'HigherRankBarrington.ic_mul' does not depend on any axioms
+'HigherRankBarrington.peval' does not depend on any axioms
+'HigherRankBarrington.icEx' does not depend on any axioms
+'HigherRankBarrington.pevEx' does not depend on any axioms
+'HigherRankBarrington.rfIc' does not depend on any axioms
+'HigherRankBarrington.pevEx_ev' does not depend on any axioms
+'HigherRankBarrington.rfPeval' does not depend on any axioms
+'HigherRankBarrington.padd' does not depend on any axioms
+'HigherRankBarrington.psmul' does not depend on any axioms
+'HigherRankBarrington.pmul' does not depend on any axioms
+'HigherRankBarrington.peval_padd' depends on axioms: [propext]
+'HigherRankBarrington.peval_psmul' does not depend on any axioms
+'HigherRankBarrington.peval_pmul' depends on axioms: [propext]
+'HigherRankBarrington.hev' does not depend on any axioms
+'HigherRankBarrington.mulLin' does not depend on any axioms
+'HigherRankBarrington.dpow' does not depend on any axioms
+'HigherRankBarrington.bform' does not depend on any axioms
+'HigherRankBarrington.length_psmul' does not depend on any axioms
+'HigherRankBarrington.length_padd' does not depend on any axioms
+'HigherRankBarrington.length_snoc' does not depend on any axioms
+'HigherRankBarrington.length_mulLin' does not depend on any axioms
+'HigherRankBarrington.length_dpow' does not depend on any axioms
+'HigherRankBarrington.length_bform' does not depend on any axioms
+'HigherRankBarrington.hev_psmul' does not depend on any axioms
+'HigherRankBarrington.hev_padd' depends on axioms: [propext]
+'HigherRankBarrington.hev_snoc' does not depend on any axioms
+'HigherRankBarrington.hev_mulLin' depends on axioms: [propext]
+'HigherRankBarrington.hev_dpow' depends on axioms: [propext]
+'HigherRankBarrington.hev_bform' depends on axioms: [propext]
+'HigherRankBarrington.allPos' depends on axioms: [propext]
+'HigherRankBarrington.posOn' depends on axioms: [propext]
+'HigherRankBarrington.npow_nonneg' does not depend on any axioms
+'HigherRankBarrington.npow_pos' does not depend on any axioms
+'HigherRankBarrington.allPos_cons' depends on axioms: [propext]
+'HigherRankBarrington.hev_nonneg' depends on axioms: [propext]
+'HigherRankBarrington.hev_pos' depends on axioms: [propext]
+'HigherRankBarrington.ic_pos' depends on axioms: [propext]
+'HigherRankBarrington.ic_lt' depends on axioms: [propext]
+'HigherRankBarrington.posOn_sound' depends on axioms: [propext]
+'HigherRankBarrington.posChain' depends on axioms: [propext]
+'HigherRankBarrington.lastOf' does not depend on any axioms
+'HigherRankBarrington.posChain_sound' depends on axioms: [propext]
+'HigherRankBarrington.peval_neg_of' does not depend on any axioms
+'HigherRankBarrington.pdd' does not depend on any axioms
+'HigherRankBarrington.peval_sub' does not depend on any axioms
+'HigherRankBarrington.loMul' does not depend on any axioms
+'HigherRankBarrington.hiMul' does not depend on any axioms
+'HigherRankBarrington.pevalBox' does not depend on any axioms
+'HigherRankBarrington.pddBox' does not depend on any axioms
+'HigherRankBarrington.ic_le' depends on axioms: [propext]
+'HigherRankBarrington.loMul_le' depends on axioms: [propext]
+'HigherRankBarrington.hiMul_ge' depends on axioms: [propext]
+'HigherRankBarrington.pevalBox_sound' depends on axioms: [propext]
+'HigherRankBarrington.pddBox_sound' depends on axioms: [propext]
+'HigherRankBarrington.incOn' does not depend on any axioms
+'HigherRankBarrington.incOn_sound' depends on axioms: [propext]
+'HigherRankBarrington.pflip' does not depend on any axioms
+'HigherRankBarrington.peval_pflip' does not depend on any axioms
+'HigherRankBarrington.Ops' does not depend on any axioms
+'HigherRankBarrington.Ops.casesOn' does not depend on any axioms
+'HigherRankBarrington.Ops.noConfusion' does not depend on any axioms
+'HigherRankBarrington.Ops.recOn' does not depend on any axioms
+'HigherRankBarrington.Ops.mk' does not depend on any axioms
+'HigherRankBarrington.Ops.mk.noConfusion' does not depend on any axioms
+'HigherRankBarrington.Ops.toAdd' does not depend on any axioms
+'HigherRankBarrington.Ops.toMul' does not depend on any axioms
+'HigherRankBarrington.Ops.toNeg' does not depend on any axioms
+'HigherRankBarrington.Ops.toSub' does not depend on any axioms
+'HigherRankBarrington.Ops.num' does not depend on any axioms
+'HigherRankBarrington.opsOfCRing' does not depend on any axioms
+'HigherRankBarrington.opsEx' does not depend on any axioms
+'HigherRankBarrington.M3' does not depend on any axioms
+'HigherRankBarrington.M3.casesOn' does not depend on any axioms
+'HigherRankBarrington.M3.noConfusion' does not depend on any axioms
+'HigherRankBarrington.M3.recOn' does not depend on any axioms
+'HigherRankBarrington.M3.mk' does not depend on any axioms
+'HigherRankBarrington.M3.mk.noConfusion' does not depend on any axioms
+'HigherRankBarrington.M3.a11' does not depend on any axioms
+'HigherRankBarrington.M3.a12' does not depend on any axioms
+'HigherRankBarrington.M3.a13' does not depend on any axioms
+'HigherRankBarrington.M3.a21' does not depend on any axioms
+'HigherRankBarrington.M3.a22' does not depend on any axioms
+'HigherRankBarrington.M3.a23' does not depend on any axioms
+'HigherRankBarrington.M3.a31' does not depend on any axioms
+'HigherRankBarrington.M3.a32' does not depend on any axioms
+'HigherRankBarrington.M3.a33' does not depend on any axioms
+'HigherRankBarrington.M3.mul' does not depend on any axioms
+'HigherRankBarrington.M3.add' does not depend on any axioms
+'HigherRankBarrington.M3.sub' does not depend on any axioms
+'HigherRankBarrington.M3.tr' does not depend on any axioms
+'HigherRankBarrington.M3.trace' does not depend on any axioms
+'HigherRankBarrington.M3.second' does not depend on any axioms
+'HigherRankBarrington.M3.det' does not depend on any axioms
+'HigherRankBarrington.M3.normSq' does not depend on any axioms
+'HigherRankBarrington.M3.cols' does not depend on any axioms
+'HigherRankBarrington.cross' does not depend on any axioms
+'HigherRankBarrington.rotXY' does not depend on any axioms
+'HigherRankBarrington.rotZ' does not depend on any axioms
+'HigherRankBarrington.M3.c1' does not depend on any axioms
+'HigherRankBarrington.M3.c2' does not depend on any axioms
+'HigherRankBarrington.M3.c3' does not depend on any axioms
+'HigherRankBarrington.M3.ev' does not depend on any axioms
+'HigherRankBarrington.M3.ev_mul' does not depend on any axioms
+'HigherRankBarrington.M3.ev_add' does not depend on any axioms
+'HigherRankBarrington.M3.ev_sub' does not depend on any axioms
+'HigherRankBarrington.M3.ev_tr' does not depend on any axioms
+'HigherRankBarrington.M3.ext'' does not depend on any axioms
+'HigherRankBarrington.M3.zero' does not depend on any axioms
+'HigherRankBarrington.M3.smul' does not depend on any axioms
+'HigherRankBarrington.M3.det_mul' does not depend on any axioms
+'HigherRankBarrington.M3.cayley_hamilton' does not depend on any axioms
+'HigherRankBarrington.M3.trace_cube' does not depend on any axioms
+'HigherRankBarrington.eq_zero_or' does not depend on any axioms
+'HigherRankBarrington.mul_eq_zero' does not depend on any axioms
+'HigherRankBarrington.M3.cube_zero_iff' does not depend on any axioms
+'HigherRankBarrington.Cx' does not depend on any axioms
+'HigherRankBarrington.Cx.casesOn' does not depend on any axioms
+'HigherRankBarrington.Cx.noConfusion' does not depend on any axioms
+'HigherRankBarrington.Cx.recOn' does not depend on any axioms
+'HigherRankBarrington.Cx.mk' does not depend on any axioms
+'HigherRankBarrington.Cx.mk.noConfusion' does not depend on any axioms
+'HigherRankBarrington.Cx.re' does not depend on any axioms
+'HigherRankBarrington.Cx.im' does not depend on any axioms
+'HigherRankBarrington.Cx.ext'' does not depend on any axioms
+'HigherRankBarrington.instCRingCx' does not depend on any axioms
+'HigherRankBarrington.Cx.normSq' does not depend on any axioms
+'HigherRankBarrington.Cx.conj' does not depend on any axioms
+'HigherRankBarrington.Cx.ofK' does not depend on any axioms
+'HigherRankBarrington.Cx.normSq_mul' does not depend on any axioms
+'HigherRankBarrington.Cx.normSq_neg' does not depend on any axioms
+'HigherRankBarrington.Cx.ic_eq' does not depend on any axioms
+'HigherRankBarrington.mulRoot' does not depend on any axioms
+'HigherRankBarrington.fromRoots' does not depend on any axioms
+'HigherRankBarrington.padZeros' does not depend on any axioms
+'HigherRankBarrington.mulRoot_zero' does not depend on any axioms
+'HigherRankBarrington.mulRoot_pad' does not depend on any axioms
+'HigherRankBarrington.prodNeg' does not depend on any axioms
+'HigherRankBarrington.head_fromRoots' does not depend on any axioms
+'HigherRankBarrington.Cx.normSq_nonneg' does not depend on any axioms
+'HigherRankBarrington.Cx.eq_zero_or' does not depend on any axioms
+'HigherRankBarrington.split_zero_roots' does not depend on any axioms
+'HigherRankBarrington.prodNeg_small' does not depend on any axioms
+'HigherRankBarrington.int_sq_ge_one' depends on axioms: [propext]
+'HigherRankBarrington.mem_map_ic' does not depend on any axioms
+'HigherRankBarrington.mem_padC' does not depend on any axioms
+'HigherRankBarrington.kronecker_obstruction' depends on axioms: [propext]
+'HigherRankBarrington.QE' does not depend on any axioms
+'HigherRankBarrington.QE.casesOn' does not depend on any axioms
+'HigherRankBarrington.QE.noConfusion' does not depend on any axioms
+'HigherRankBarrington.QE.recOn' does not depend on any axioms
+'HigherRankBarrington.QE.mk' does not depend on any axioms
+'HigherRankBarrington.QE.mk.noConfusion' does not depend on any axioms
+'HigherRankBarrington.QE.c0' does not depend on any axioms
+'HigherRankBarrington.QE.c1' does not depend on any axioms
+'HigherRankBarrington.QE.c2' does not depend on any axioms
+'HigherRankBarrington.QE.c3' does not depend on any axioms
+'HigherRankBarrington.QE.ext'' does not depend on any axioms
+'HigherRankBarrington.QE.mul' does not depend on any axioms
+'HigherRankBarrington.QE.instCRingQE' depends on axioms: [propext]
+'HigherRankBarrington.QE.beq' does not depend on any axioms
+'HigherRankBarrington.QE.beq_iff' depends on axioms: [propext]
+'HigherRankBarrington.QE.instDecEqQE' depends on axioms: [propext]
+'HigherRankBarrington.rowComb' depends on axioms: [propext]
+'HigherRankBarrington.mmulL' depends on axioms: [propext]
+'HigherRankBarrington.maddL' does not depend on any axioms
+'HigherRankBarrington.msubL' does not depend on any axioms
+'HigherRankBarrington.msmulL' does not depend on any axioms
+'HigherRankBarrington.kronL' does not depend on any axioms
+'HigherRankBarrington.diagL' does not depend on any axioms
+'HigherRankBarrington.transL' depends on axioms: [propext]
+'HigherRankBarrington.traceL' depends on axioms: [propext]
+'HigherRankBarrington.subL' depends on axioms: [propext]
+'HigherRankBarrington.detL' depends on axioms: [propext]
+'HigherRankBarrington.HasRank' depends on axioms: [propext]
+'HigherRankBarrington.gateL' depends on axioms: [propext]
+'HigherRankBarrington.Q8' does not depend on any axioms
+'HigherRankBarrington.htA' does not depend on any axioms
+'HigherRankBarrington.htB' does not depend on any axioms
+'HigherRankBarrington.htP' does not depend on any axioms
+'HigherRankBarrington.htQ' does not depend on any axioms
+'HigherRankBarrington.htS' depends on axioms: [propext]
+'HigherRankBarrington.half_turn_closed' depends on axioms: [propext]
+'HigherRankBarrington.half_turn_index_four' depends on axioms: [propext]
+'HigherRankBarrington.Q12' does not depend on any axioms
+'HigherRankBarrington.swA' does not depend on any axioms
+'HigherRankBarrington.swA'' does not depend on any axioms
+'HigherRankBarrington.swW' does not depend on any axioms
+'HigherRankBarrington.rational_swap_closed' depends on axioms: [propext]
+'HigherRankBarrington.rational_swap_linked' depends on axioms: [propext]
+'HigherRankBarrington.swCore' depends on axioms: [propext]
+'HigherRankBarrington.rational_swap_core' depends on axioms: [propext]
+'HigherRankBarrington.rational_swap_rank' depends on axioms: [propext]
+'HigherRankBarrington.rtA' does not depend on any axioms
+'HigherRankBarrington.rtA'' does not depend on any axioms
+'HigherRankBarrington.rtW' does not depend on any axioms
+'HigherRankBarrington.rtB' depends on axioms: [propext]
+'HigherRankBarrington.rtB'' depends on axioms: [propext]
+'HigherRankBarrington.rtP' does not depend on any axioms
+'HigherRankBarrington.rtP'' does not depend on any axioms
+'HigherRankBarrington.rtQ' does not depend on any axioms
+'HigherRankBarrington.rtQ'' does not depend on any axioms
+'HigherRankBarrington.rank_two_gate_closed' depends on axioms: [propext]
+'HigherRankBarrington.rank_two_gate_linked' depends on axioms: [propext]
+'HigherRankBarrington.rtS' does not depend on any axioms
+'HigherRankBarrington.rank_two_gate_operator' depends on axioms: [propext]
+'HigherRankBarrington.rank_two_first_power' depends on axioms: [propext]
+'HigherRankBarrington.rank_two_square' depends on axioms: [propext]
+'HigherRankBarrington.dAx' does not depend on any axioms
+'HigherRankBarrington.rotA' does not depend on any axioms
+'HigherRankBarrington.rotB' does not depend on any axioms
+'HigherRankBarrington.axY' does not depend on any axioms
+'HigherRankBarrington.axZ' does not depend on any axioms
+'HigherRankBarrington.frameG' does not depend on any axioms
+'HigherRankBarrington.frameA' does not depend on any axioms
+'HigherRankBarrington.gateU' does not depend on any axioms
+'HigherRankBarrington.gateV' does not depend on any axioms
+'HigherRankBarrington.gateS' does not depend on any axioms
+'HigherRankBarrington.qmul' does not depend on any axioms
+'HigherRankBarrington.commQ' does not depend on any axioms
+'HigherRankBarrington.closedU' does not depend on any axioms
+'HigherRankBarrington.closedV' does not depend on any axioms
+'HigherRankBarrington.Su2Gate' does not depend on any axioms
+'HigherRankBarrington.Su2Gate.casesOn' does not depend on any axioms
+'HigherRankBarrington.Su2Gate.recOn' does not depend on any axioms
+'HigherRankBarrington.Su2Gate.mk' does not depend on any axioms
+'HigherRankBarrington.Su2Gate.circle' does not depend on any axioms
+'HigherRankBarrington.Su2Gate.axes' does not depend on any axioms
+'HigherRankBarrington.Su2Gate.closure' does not depend on any axioms
+'HigherRankBarrington.Su2Gate.inv' does not depend on any axioms
+'HigherRankBarrington.prod4' does not depend on any axioms
+'HigherRankBarrington.gateU_ev' does not depend on any axioms
+'HigherRankBarrington.gateV_ev' does not depend on any axioms
+'HigherRankBarrington.commutator_axis' does not depend on any axioms
+'HigherRankBarrington.axis_unit' does not depend on any axioms
+'HigherRankBarrington.gateU_a11' does not depend on any axioms
+'HigherRankBarrington.gateU_a12' does not depend on any axioms
+'HigherRankBarrington.gateU_a13' does not depend on any axioms
+'HigherRankBarrington.gateU_a21' does not depend on any axioms
+'HigherRankBarrington.gateU_a22' does not depend on any axioms
+'HigherRankBarrington.gateU_a23' does not depend on any axioms
+'HigherRankBarrington.gateU_a31' does not depend on any axioms
+'HigherRankBarrington.gateU_a32' does not depend on any axioms
+'HigherRankBarrington.gateU_a33' does not depend on any axioms
+'HigherRankBarrington.gateU_closed' does not depend on any axioms
+'HigherRankBarrington.gateV_a11' does not depend on any axioms
+'HigherRankBarrington.gateV_a12' does not depend on any axioms
+'HigherRankBarrington.gateV_a13' does not depend on any axioms
+'HigherRankBarrington.gateV_a21' does not depend on any axioms
+'HigherRankBarrington.gateV_a22' does not depend on any axioms
+'HigherRankBarrington.gateV_a23' does not depend on any axioms
+'HigherRankBarrington.gateV_a31' does not depend on any axioms
+'HigherRankBarrington.gateV_a32' does not depend on any axioms
+'HigherRankBarrington.gateV_a33' does not depend on any axioms
+'HigherRankBarrington.gateV_closed' does not depend on any axioms
+'HigherRankBarrington.det3' does not depend on any axioms
+'HigherRankBarrington.det_gauge_split' does not depend on any axioms
+'HigherRankBarrington.det_same' does not depend on any axioms
+'HigherRankBarrington.det_cosine' does not depend on any axioms
+'HigherRankBarrington.det_sine' does not depend on any axioms
+'HigherRankBarrington.su2_det_law' does not depend on any axioms
+'HigherRankBarrington.trace_gauge_split' does not depend on any axioms
+'HigherRankBarrington.trace_C' does not depend on any axioms
+'HigherRankBarrington.trace_S' does not depend on any axioms
+'HigherRankBarrington.trace_K' does not depend on any axioms
+'HigherRankBarrington.trace_L' does not depend on any axioms
+'HigherRankBarrington.trace_0' does not depend on any axioms
+'HigherRankBarrington.su2_trace_law' does not depend on any axioms
+'HigherRankBarrington.minC' does not depend on any axioms
+'HigherRankBarrington.minS' does not depend on any axioms
+'HigherRankBarrington.min2' does not depend on any axioms
+'HigherRankBarrington.second_gauge_split' does not depend on any axioms
+'HigherRankBarrington.second_C' does not depend on any axioms
+'HigherRankBarrington.second_S' does not depend on any axioms
+'HigherRankBarrington.second_K' does not depend on any axioms
+'HigherRankBarrington.second_L' does not depend on any axioms
+'HigherRankBarrington.second_sine' does not depend on any axioms
+'HigherRankBarrington.second_same' does not depend on any axioms
+'HigherRankBarrington.second_cosine' does not depend on any axioms
+'HigherRankBarrington.su2_second_law' does not depend on any axioms
+'HigherRankBarrington.n9' does not depend on any axioms
+'HigherRankBarrington.brA' does not depend on any axioms
+'HigherRankBarrington.brB' does not depend on any axioms
+'HigherRankBarrington.windowP' does not depend on any axioms
+'HigherRankBarrington.traceF' does not depend on any axioms
+'HigherRankBarrington.secondF' does not depend on any axioms
+'HigherRankBarrington.gaugeB' does not depend on any axioms
+'HigherRankBarrington.su2_trace_form' does not depend on any axioms
+'HigherRankBarrington.su2_second_form' does not depend on any axioms
+'HigherRankBarrington.one_ne_zero' does not depend on any axioms
+'HigherRankBarrington.gate_nonzero' does not depend on any axioms
+'HigherRankBarrington.unit_parallel' does not depend on any axioms
+'HigherRankBarrington.closure_d' does not depend on any axioms
+'HigherRankBarrington.su2_nilpotent_iff' depends on axioms: [propext]
+'HigherRankBarrington.su2_nilpotent_exists' depends on axioms: [propext]
+'HigherRankBarrington.branch_forces_n9' does not depend on any axioms
+'HigherRankBarrington.c0_forms' does not depend on any axioms
+'HigherRankBarrington.su2_nilpotent_c0' depends on axioms: [propext]
+'HigherRankBarrington.gate_window' depends on axioms: [propext]
+'HigherRankBarrington.InBracket' does not depend on any axioms
+'HigherRankBarrington.outside_nonzero' depends on axioms: [propext]
+'HigherRankBarrington.n9_roots_bracketed' depends on axioms: [propext]
+'HigherRankBarrington.unique_of_inc' depends on axioms: [propext]
+'HigherRankBarrington.neg_bracket' does not depend on any axioms
+'HigherRankBarrington.n9_root_unique' depends on axioms: [propext]
+'HigherRankBarrington.pos_on_bracket' depends on axioms: [propext]
+'HigherRankBarrington.neg_of_mul' does not depend on any axioms
+'HigherRankBarrington.branch_signs' depends on axioms: [propext]
+'HigherRankBarrington.n9_sign_changes' depends on axioms: [propext, Quot.sound]
+'HigherRankBarrington.su2_nilpotent_locus' depends on axioms: [propext]
+'HigherRankBarrington.curve12' does not depend on any axioms
+'HigherRankBarrington.curve13' does not depend on any axioms
+'HigherRankBarrington.quintic' does not depend on any axioms
+'HigherRankBarrington.quartic' does not depend on any axioms
+'HigherRankBarrington.gapNum' does not depend on any axioms
+'HigherRankBarrington.gapDen' does not depend on any axioms
+'HigherRankBarrington.bezoutA' does not depend on any axioms
+'HigherRankBarrington.bezoutB' does not depend on any axioms
+'HigherRankBarrington.InWindow' does not depend on any axioms
+'HigherRankBarrington.curve13_nonzero' depends on axioms: [propext]
+'HigherRankBarrington.curve12_bracket' depends on axioms: [propext]
+'HigherRankBarrington.gap_signs' depends on axioms: [propext]
+'HigherRankBarrington.curve12_sign_change' depends on axioms: [propext, Quot.sound]
+'HigherRankBarrington.swap_curve_closure' does not depend on any axioms
+'HigherRankBarrington.swap_curve_gap' does not depend on any axioms
+'HigherRankBarrington.swap_curve_third' does not depend on any axioms
+'HigherRankBarrington.swapClosure' does not depend on any axioms
+'HigherRankBarrington.quintic_closure' does not depend on any axioms
+'HigherRankBarrington.quintic_bezout' does not depend on any axioms
+'HigherRankBarrington.swap_curve_excluded' depends on axioms: [propext]
+'HigherRankBarrington.quintic_coprime' depends on axioms: [propext]
+'HigherRankBarrington.NRing' does not depend on any axioms
+'HigherRankBarrington.NRing.casesOn' does not depend on any axioms
+'HigherRankBarrington.NRing.noConfusion' does not depend on any axioms
+'HigherRankBarrington.NRing.recOn' does not depend on any axioms
+'HigherRankBarrington.NRing.mk' does not depend on any axioms
+'HigherRankBarrington.NRing.mk.noConfusion' does not depend on any axioms
+'HigherRankBarrington.NRing.toAdd' does not depend on any axioms
+'HigherRankBarrington.NRing.toMul' does not depend on any axioms
+'HigherRankBarrington.NRing.toNeg' does not depend on any axioms
+'HigherRankBarrington.NRing.toSub' does not depend on any axioms
+'HigherRankBarrington.NRing.zero' does not depend on any axioms
+'HigherRankBarrington.NRing.one' does not depend on any axioms
+'HigherRankBarrington.NRing.add_assoc' does not depend on any axioms
+'HigherRankBarrington.NRing.add_comm' does not depend on any axioms
+'HigherRankBarrington.NRing.zero_add' does not depend on any axioms
+'HigherRankBarrington.NRing.add_neg' does not depend on any axioms
+'HigherRankBarrington.NRing.sub_eq' does not depend on any axioms
+'HigherRankBarrington.NRing.mul_assoc' does not depend on any axioms
+'HigherRankBarrington.NRing.one_mul' does not depend on any axioms
+'HigherRankBarrington.NRing.mul_one' does not depend on any axioms
+'HigherRankBarrington.NRing.mul_add' does not depend on any axioms
+'HigherRankBarrington.NRing.add_mul' does not depend on any axioms
+'HigherRankBarrington.NRing.add_zero' does not depend on any axioms
+'HigherRankBarrington.NRing.add_right_cancel' does not depend on any axioms
+'HigherRankBarrington.NRing.neg_add' does not depend on any axioms
+'HigherRankBarrington.NRing.zero_mul' does not depend on any axioms
+'HigherRankBarrington.NRing.mul_zero' does not depend on any axioms
+'HigherRankBarrington.NRing.neg_mul' does not depend on any axioms
+'HigherRankBarrington.NRing.mul_neg' does not depend on any axioms
+'HigherRankBarrington.NRing.neg_neg' does not depend on any axioms
+'HigherRankBarrington.NRing.add_add_comm' does not depend on any axioms
+'HigherRankBarrington.NRing.neg_add_rev' does not depend on any axioms
+'HigherRankBarrington.NRing.mul_sub' does not depend on any axioms
+'HigherRankBarrington.NRing.sub_mul' does not depend on any axioms
+'HigherRankBarrington.NRing.conj' does not depend on any axioms
+'HigherRankBarrington.NRing.gateOp' does not depend on any axioms
+'HigherRankBarrington.NRing.gate_factorisation' does not depend on any axioms
+'HigherRankBarrington.NRing.transport_first' does not depend on any axioms
+'HigherRankBarrington.NRing.transport_second' does not depend on any axioms
+'HigherRankBarrington.short_arc_bound' depends on axioms: [propext]
+'HigherRankBarrington.wide_arc_bound' does not depend on any axioms
+'HigherRankBarrington.closure_margin' does not depend on any axioms
+'HigherRankBarrington.endpoint_value' does not depend on any axioms
+'HigherRankBarrington.hMat' does not depend on any axioms
+'HigherRankBarrington.hMat_normSq' does not depend on any axioms
+'HigherRankBarrington.tiltM' does not depend on any axioms
+'HigherRankBarrington.displacement_law' does not depend on any axioms
+'HigherRankBarrington.M3.one' does not depend on any axioms
+'HigherRankBarrington.M3.neg' does not depend on any axioms
+'HigherRankBarrington.M3.mul_assoc'' does not depend on any axioms
+'HigherRankBarrington.M3.mul_add'' does not depend on any axioms
+'HigherRankBarrington.M3.add_mul''' does not depend on any axioms
+'HigherRankBarrington.M3.one_mul'' does not depend on any axioms
+'HigherRankBarrington.M3.mul_one''' does not depend on any axioms
+'HigherRankBarrington.instNRingM3' does not depend on any axioms
+'HigherRankBarrington.row_isometry' does not depend on any axioms
+'HigherRankBarrington.M3.normSq_mul_right' does not depend on any axioms
+'HigherRankBarrington.M3.normSq_tr' does not depend on any axioms
+'HigherRankBarrington.M3.tr_mul' does not depend on any axioms
+'HigherRankBarrington.M3.normSq_conj' does not depend on any axioms
+'HigherRankBarrington.M3.normSq_sub_comm' does not depend on any axioms
+'HigherRankBarrington.displace_A' does not depend on any axioms
+'HigherRankBarrington.rotA_orth' does not depend on any axioms
+'HigherRankBarrington.displace_B' does not depend on any axioms
+'HigherRankBarrington.rotB_orth' does not depend on any axioms
+'HigherRankBarrington.adjointU' does not depend on any axioms
+'HigherRankBarrington.adjointV' does not depend on any axioms
+'HigherRankBarrington.transported' does not depend on any axioms
+'HigherRankBarrington.transported_norms' does not depend on any axioms
+'HigherRankBarrington.su3_pointwise_failure' does not depend on any axioms
+'HigherRankBarrington.sel3' does not depend on any axioms
+'HigherRankBarrington.offPair' does not depend on any axioms
+'HigherRankBarrington.outPair' does not depend on any axioms
+'HigherRankBarrington.delta' does not depend on any axioms
+'HigherRankBarrington.blockEntry' does not depend on any axioms
+'HigherRankBarrington.det2' does not depend on any axioms
+'HigherRankBarrington.det3'' does not depend on any axioms
+'HigherRankBarrington.det4' does not depend on any axioms
+'HigherRankBarrington.det5' does not depend on any axioms
+'HigherRankBarrington.M3.at' does not depend on any axioms
+'HigherRankBarrington.swapD' does not depend on any axioms
+'HigherRankBarrington.swapD'' does not depend on any axioms
+'HigherRankBarrington.swapM' does not depend on any axioms
+'HigherRankBarrington.cycD' does not depend on any axioms
+'HigherRankBarrington.cycM' does not depend on any axioms
+'HigherRankBarrington.cycTrace' does not depend on any axioms
+'HigherRankBarrington.minorTab1' does not depend on any axioms
+'HigherRankBarrington.minorTab2' does not depend on any axioms
+'HigherRankBarrington.minorTab3' does not depend on any axioms
+'HigherRankBarrington.minorTab4' does not depend on any axioms
+'HigherRankBarrington.minorTab5' does not depend on any axioms
+'HigherRankBarrington.tabl' depends on axioms: [propext]
+'HigherRankBarrington.tabCheck' depends on axioms: [propext]
+'HigherRankBarrington.all_mem' depends on axioms: [propext]
+'HigherRankBarrington.det5_congr' does not depend on any axioms
+'HigherRankBarrington.det5_table' depends on axioms: [propext]
+'HigherRankBarrington.swapD_square' does not depend on any axioms
+'HigherRankBarrington.sel3_scale' does not depend on any axioms
+'HigherRankBarrington.blockEntry_scale' does not depend on any axioms
+'HigherRankBarrington.det2_scale' does not depend on any axioms
+'HigherRankBarrington.det3_scale' does not depend on any axioms
+'HigherRankBarrington.det4_scale' does not depend on any axioms
+'HigherRankBarrington.det5_scale' does not depend on any axioms
+'HigherRankBarrington.cycD_square' does not depend on any axioms
+'HigherRankBarrington.transposition_minor_one' depends on axioms: [propext]
+'HigherRankBarrington.transposition_minor_two' depends on axioms: [propext]
+'HigherRankBarrington.transposition_minor_three' depends on axioms: [propext]
+'HigherRankBarrington.transposition_minor_scale' does not depend on any axioms
+'HigherRankBarrington.three_cycle_minor_one' depends on axioms: [propext]
+'HigherRankBarrington.three_cycle_minor_two' depends on axioms: [propext]
+'HigherRankBarrington.Cx.mul_eq_zero' does not depend on any axioms
+'HigherRankBarrington.Cx.mul_ne_zero' does not depend on any axioms
+'HigherRankBarrington.Cx.lit_ne' does not depend on any axioms
+'HigherRankBarrington.Cx.cancel' does not depend on any axioms
+'HigherRankBarrington.Cx.pow_ne' does not depend on any axioms
+'HigherRankBarrington.swap_elim_one' does not depend on any axioms
+'HigherRankBarrington.swap_elim_two' does not depend on any axioms
+'HigherRankBarrington.swap_elim_three' does not depend on any axioms
+'HigherRankBarrington.swap_mixing' does not depend on any axioms
+'HigherRankBarrington.swap_ratio_one' does not depend on any axioms
+'HigherRankBarrington.swap_ratio_two' does not depend on any axioms
+'HigherRankBarrington.swap_forced' depends on axioms: [propext]
+'HigherRankBarrington.unit_ne' does not depend on any axioms
+'HigherRankBarrington.cycle_rearranged' does not depend on any axioms
+'HigherRankBarrington.cycle_one_split' does not depend on any axioms
+'HigherRankBarrington.cycle_one_sum' does not depend on any axioms
+'HigherRankBarrington.cycle_two_split' does not depend on any axioms
+'HigherRankBarrington.cycle_two_sum' does not depend on any axioms
+'HigherRankBarrington.cycle_cubic' does not depend on any axioms
+'HigherRankBarrington.inverse_unique' does not depend on any axioms
+'HigherRankBarrington.eq_of_sub' does not depend on any axioms
+'HigherRankBarrington.cycTrace_value' does not depend on any axioms
+'HigherRankBarrington.transposition_excluded' depends on axioms: [propext]
+'HigherRankBarrington.unit_sum_rigid' does not depend on any axioms
+'HigherRankBarrington.three_cycle_excluded' depends on axioms: [propext]
+'HigherRankBarrington.SchurStable' does not depend on any axioms
+'HigherRankBarrington.schur_small' does not depend on any axioms
+'HigherRankBarrington.doublet_first' does not depend on any axioms
+'HigherRankBarrington.doublet_second' does not depend on any axioms
+'HigherRankBarrington.spin2Contracting' does not depend on any axioms
+'HigherRankBarrington.spin1Nilpotent' does not depend on any axioms
+'HigherRankBarrington.spin2_root_modulus' does not depend on any axioms
+'HigherRankBarrington.a5_dichotomy' does not depend on any axioms
+'HigherRankBarrington.M2' does not depend on any axioms
+'HigherRankBarrington.M2.casesOn' does not depend on any axioms
+'HigherRankBarrington.M2.noConfusion' does not depend on any axioms
+'HigherRankBarrington.M2.recOn' does not depend on any axioms
+'HigherRankBarrington.M2.mk' does not depend on any axioms
+'HigherRankBarrington.M2.mk.noConfusion' does not depend on any axioms
+'HigherRankBarrington.M2.a11' does not depend on any axioms
+'HigherRankBarrington.M2.a12' does not depend on any axioms
+'HigherRankBarrington.M2.a21' does not depend on any axioms
+'HigherRankBarrington.M2.a22' does not depend on any axioms
+'HigherRankBarrington.M2.mul' does not depend on any axioms
+'HigherRankBarrington.M2.add' does not depend on any axioms
+'HigherRankBarrington.M2.scalar' does not depend on any axioms
+'HigherRankBarrington.M2.ext'' does not depend on any axioms
+'HigherRankBarrington.planeH' does not depend on any axioms
+'HigherRankBarrington.planeJ' does not depend on any axioms
+'HigherRankBarrington.plane_relations' does not depend on any axioms
+'HigherRankBarrington.planeComb' does not depend on any axioms
+'HigherRankBarrington.plane_square' does not depend on any axioms
+'HigherRankBarrington.plane_invertible' does not depend on any axioms
+'HigherRankBarrington.offDiag' does not depend on any axioms
+'HigherRankBarrington.commuting_proportional' does not depend on any axioms
+'HigherRankBarrington.commutant_scalar' does not depend on any axioms
+'HigherRankBarrington.sixtyQ' does not depend on any axioms
+'HigherRankBarrington.sixty' does not depend on any axioms
+'HigherRankBarrington.diagUV' does not depend on any axioms
+'HigherRankBarrington.sixtyTrace' does not depend on any axioms
+'HigherRankBarrington.sixty_closure' does not depend on any axioms
+'HigherRankBarrington.sixty_cosine' does not depend on any axioms
+'HigherRankBarrington.repeatedTrace' does not depend on any axioms
+'HigherRankBarrington.repeated_identity' does not depend on any axioms
+'HigherRankBarrington.repeatedQ' does not depend on any axioms
+'HigherRankBarrington.repeated_quartic_pos' depends on axioms: [propext]
+'HigherRankBarrington.repeated_excluded' depends on axioms: [propext]

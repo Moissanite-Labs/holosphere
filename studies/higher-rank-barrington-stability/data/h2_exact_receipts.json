@@ -1,0 +1,625 @@
+{
+  "ant_router": {
+    "destination": "opus-5-6",
+    "domain_tier": "ROUTE_GREEN",
+    "route": "ROUTE_AMBER_FAIL_CLOSED",
+    "task_sha256": "7ebcd51de0348da8472ed7ac80bdd22f0984f85a387287b47befe967f40f8008"
+  },
+  "arithmetic": "integers, fractions, exact number fields and outward-rounded dyadic intervals",
+  "bundle_inventory": {
+    "directories": 6,
+    "manifest_entries": 61
+  },
+  "counterfactual": {
+    "all_gates_passed": true,
+    "final_score": "1.000000000000",
+    "frames": 24,
+    "verdict_sha256": "b8f6e2f813069a0978e4eb341361338b790b0994949a2dd0c2ed52b8bd1054d3"
+  },
+  "documents": {
+    "document_tokens": {
+      "README.md": 34,
+      "THEOREM_AND_PROOFS.md": 36
+    },
+    "pinned_files": 44
+  },
+  "fault_suite": {
+    "clean_twins_passed": 58,
+    "distinct_kinds": 42,
+    "faults_caught": 58,
+    "identity_arm_final_scores": {
+      "basis_change": {
+        "rank": "0.000000000000",
+        "schur": "0.000000000000",
+        "schur+rank": "0.000000000000"
+      },
+      "scaling_17_13": {
+        "rank": "0.000000000000",
+        "schur": "0.000000000000",
+        "schur+rank": "0.000000000000"
+      },
+      "transpose": {
+        "rank": "0.000000000000",
+        "schur": "0.000000000000",
+        "schur+rank": "0.000000000000"
+      }
+    },
+    "kinds": [
+      "SU2_DET_FORM_FAIL",
+      "NILPOTENT_N9_FAIL",
+      "DEG37_PRODUCT_FAIL",
+      "PHASE_RECEIPT_FAIL",
+      "BOUND_CONSTANT_FAIL",
+      "B1_RAW_DIRECTION_FAIL",
+      "A5_COUNT_FAIL",
+      "PSL_UNIT_FAIL",
+      "VALENTINER_UNIT_FAIL",
+      "DOUBLET_OBSTRUCTION_FAIL",
+      "HALF_TURN_DEPTH_FAIL",
+      "PERTURBATION_NORM_FAIL",
+      "RANK_VALUE_FAIL",
+      "RANK_CLOSURE_FAIL",
+      "RANK_SWAP_FAIL",
+      "RANK_TWO_VALUE_FAIL",
+      "SWAP_LOCUS_FAIL",
+      "ZERO_COORDINATE_FAIL",
+      "GAUGE_FAIL",
+      "REPEATED_W_FAIL",
+      "KRAWCZYK_INCLUSION_FAIL",
+      "KRAWCZYK_CONTRACTION_FAIL",
+      "GATE_DECOY_FAIL",
+      "GATE_EQUIV_VACUOUS",
+      "GATE_EQUIV_DROP_FAIL",
+      "GATE_POS_CONTROL_FAIL",
+      "GATE_FRAME_PARITY_FAIL",
+      "FLOAT_FORBIDDEN",
+      "NONFINITE_FORBIDDEN",
+      "JSON_DUPLICATE_KEY",
+      "GATE_HARD_ZERO_REQUIRED",
+      "VENDOR_DIGEST_MISMATCH",
+      "SHIPPED_VERDICT_MISMATCH",
+      "SHIPPED_GRADE_MISMATCH",
+      "SHIPPED_RECEIPT_MISMATCH",
+      "ANT_ROUTER_LOG_FAIL",
+      "TANDEM_PROVENANCE_FAIL",
+      "DOC_INTEGRITY_FAIL",
+      "AST_HYGIENE_FAIL",
+      "EQUIV_SCHUR_INSENSITIVE",
+      "EQUIV_RANK_INSENSITIVE",
+      "FRAME_HOLLOW"
+    ],
+    "rows": [
+      {
+        "fault": "su2_det_form_fail",
+        "kind": "SU2_DET_FORM_FAIL"
+      },
+      {
+        "fault": "nilpotent_n9_fail",
+        "kind": "NILPOTENT_N9_FAIL"
+      },
+      {
+        "fault": "deg37_product_fail",
+        "kind": "DEG37_PRODUCT_FAIL"
+      },
+      {
+        "fault": "phase_receipt_fail",
+        "kind": "PHASE_RECEIPT_FAIL"
+      },
+      {
+        "fault": "bound_constant_fail",
+        "kind": "BOUND_CONSTANT_FAIL"
+      },
+      {
+        "fault": "b1_raw_direction_fail",
+        "kind": "B1_RAW_DIRECTION_FAIL"
+      },
+      {
+        "fault": "a5_count_fail",
+        "kind": "A5_COUNT_FAIL"
+      },
+      {
+        "fault": "psl_unit_fail",
+        "kind": "PSL_UNIT_FAIL"
+      },
+      {
+        "fault": "valentiner_unit_fail",
+        "kind": "VALENTINER_UNIT_FAIL"
+      },
+      {
+        "fault": "doublet_obstruction_fail",
+        "kind": "DOUBLET_OBSTRUCTION_FAIL"
+      },
+      {
+        "fault": "half_turn_depth_fail",
+        "kind": "HALF_TURN_DEPTH_FAIL"
+      },
+      {
+        "fault": "perturbation_norm_fail",
+        "kind": "PERTURBATION_NORM_FAIL"
+      },
+      {
+        "fault": "rank_value_fail",
+        "kind": "RANK_VALUE_FAIL"
+      },
+      {
+        "fault": "rank_closure_fail",
+        "kind": "RANK_CLOSURE_FAIL"
+      },
+      {
+        "fault": "rank_swap_fail",
+        "kind": "RANK_SWAP_FAIL"
+      },
+      {
+        "fault": "rank_two_value_fail",
+        "kind": "RANK_TWO_VALUE_FAIL"
+      },
+      {
+        "fault": "swap_locus_fail",
+        "kind": "SWAP_LOCUS_FAIL"
+      },
+      {
+        "fault": "zero_coordinate_fail",
+        "kind": "ZERO_COORDINATE_FAIL"
+      },
+      {
+        "fault": "gauge_fail",
+        "kind": "GAUGE_FAIL"
+      },
+      {
+        "fault": "repeated_w_fail",
+        "kind": "REPEATED_W_FAIL"
+      },
+      {
+        "fault": "krawczyk_inclusion_fail",
+        "kind": "KRAWCZYK_INCLUSION_FAIL"
+      },
+      {
+        "fault": "krawczyk_contraction_fail",
+        "kind": "KRAWCZYK_CONTRACTION_FAIL"
+      },
+      {
+        "fault": "gate_decoy_fail",
+        "kind": "GATE_DECOY_FAIL"
+      },
+      {
+        "fault": "gate_equiv_vacuous",
+        "kind": "GATE_EQUIV_VACUOUS"
+      },
+      {
+        "fault": "gate_equiv_drop_fail",
+        "kind": "GATE_EQUIV_DROP_FAIL"
+      },
+      {
+        "fault": "gate_pos_control_fail",
+        "kind": "GATE_POS_CONTROL_FAIL"
+      },
+      {
+        "fault": "gate_frame_parity_fail",
+        "kind": "GATE_FRAME_PARITY_FAIL"
+      },
+      {
+        "fault": "float_forbidden",
+        "kind": "FLOAT_FORBIDDEN"
+      },
+      {
+        "fault": "nonfinite_forbidden",
+        "kind": "NONFINITE_FORBIDDEN"
+      },
+      {
+        "fault": "json_duplicate_key",
+        "kind": "JSON_DUPLICATE_KEY"
+      },
+      {
+        "fault": "gate_hard_zero_required",
+        "kind": "GATE_HARD_ZERO_REQUIRED"
+      },
+      {
+        "fault": "vendor_digest_mismatch",
+        "kind": "VENDOR_DIGEST_MISMATCH"
+      },
+      {
+        "fault": "shipped_verdict_mismatch",
+        "kind": "SHIPPED_VERDICT_MISMATCH"
+      },
+      {
+        "fault": "shipped_grade_mismatch",
+        "kind": "SHIPPED_GRADE_MISMATCH"
+      },
+      {
+        "fault": "shipped_receipt_mismatch",
+        "kind": "SHIPPED_RECEIPT_MISMATCH"
+      },
+      {
+        "fault": "ant_router_log_fail",
+        "kind": "ANT_ROUTER_LOG_FAIL"
+      },
+      {
+        "fault": "tandem_provenance_fail",
+        "kind": "TANDEM_PROVENANCE_FAIL"
+      },
+      {
+        "fault": "doc_integrity_fail",
+        "kind": "DOC_INTEGRITY_FAIL"
+      },
+      {
+        "fault": "ast_hygiene_fail",
+        "kind": "AST_HYGIENE_FAIL"
+      },
+      {
+        "fault": "frame_hollow",
+        "kind": "FRAME_HOLLOW"
+      },
+      {
+        "fault": "identity_basis_change_schur",
+        "kind": "EQUIV_SCHUR_INSENSITIVE"
+      },
+      {
+        "fault": "identity_basis_change_rank",
+        "kind": "EQUIV_RANK_INSENSITIVE"
+      },
+      {
+        "fault": "identity_basis_change_schur+rank",
+        "kind": "GATE_EQUIV_DROP_FAIL"
+      },
+      {
+        "fault": "identity_transpose_schur",
+        "kind": "EQUIV_SCHUR_INSENSITIVE"
+      },
+      {
+        "fault": "identity_transpose_rank",
+        "kind": "EQUIV_RANK_INSENSITIVE"
+      },
+      {
+        "fault": "identity_transpose_schur+rank",
+        "kind": "GATE_EQUIV_DROP_FAIL"
+      },
+      {
+        "fault": "identity_scaling_17_13_schur",
+        "kind": "EQUIV_SCHUR_INSENSITIVE"
+      },
+      {
+        "fault": "identity_scaling_17_13_rank",
+        "kind": "EQUIV_RANK_INSENSITIVE"
+      },
+      {
+        "fault": "identity_scaling_17_13_schur+rank",
+        "kind": "GATE_EQUIV_DROP_FAIL"
+      },
+      {
+        "fault": "manifest_missing",
+        "kind": "DOC_INTEGRITY_FAIL"
+      },
+      {
+        "fault": "manifest_wrong_digest",
+        "kind": "DOC_INTEGRITY_FAIL"
+      },
+      {
+        "fault": "manifest_malformed_digest",
+        "kind": "DOC_INTEGRITY_FAIL"
+      },
+      {
+        "fault": "manifest_unsorted",
+        "kind": "DOC_INTEGRITY_FAIL"
+      },
+      {
+        "fault": "runner_missing",
+        "kind": "DOC_INTEGRITY_FAIL"
+      },
+      {
+        "fault": "runner_missing_and_unlisted",
+        "kind": "DOC_INTEGRITY_FAIL"
+      },
+      {
+        "fault": "extra_file",
+        "kind": "DOC_INTEGRITY_FAIL"
+      },
+      {
+        "fault": "extra_file_listed",
+        "kind": "DOC_INTEGRITY_FAIL"
+      },
+      {
+        "fault": "special_file",
+        "kind": "DOC_INTEGRITY_FAIL"
+      }
+    ]
+  },
+  "own_syntax": {
+    "ast_div": 0,
+    "ast_parse_calls": 1,
+    "ast_pow": 0,
+    "json_loads_calls": 1
+  },
+  "shipped_grade": {
+    "typed_match": true
+  },
+  "shipped_verdict": {
+    "byte_exact": true,
+    "sha256": "b8f6e2f813069a0978e4eb341361338b790b0994949a2dd0c2ed52b8bd1054d3"
+  },
+  "suite1_su2": {
+    "endpoint_polynomials": {
+      "-1": {
+        "degree": 37,
+        "irreducible_mod": 227,
+        "roots": [
+          {
+            "d_sign": 1,
+            "decimal": "-0.382754379193008",
+            "j": -12542
+          },
+          {
+            "d_sign": -1,
+            "decimal": "-0.354737618450089",
+            "j": -11624
+          }
+        ]
+      },
+      "1": {
+        "degree": 37,
+        "irreducible_mod": 47,
+        "roots": [
+          {
+            "d_sign": 1,
+            "decimal": "0.844740811832849",
+            "j": 27680
+          },
+          {
+            "d_sign": -1,
+            "decimal": "0.617381814558189",
+            "j": 20230
+          }
+        ]
+      }
+    },
+    "gate_formulas": {
+      "det_formula": "det S = 8 c s sin(t - u) / (1 + c)",
+      "raw_gate_identities": [
+        "trace",
+        "second_symmetric",
+        "determinant"
+      ]
+    },
+    "nilpotent_locus": {
+      "gauges_at_c_zero": 8,
+      "n9_irreducible_mod": 7,
+      "nilpotent_gates_total": 12,
+      "nonzero_roots": [
+        {
+          "bracket_thousandths": [
+            -271,
+            -270
+          ],
+          "d_sign": 1,
+          "gauges": 1
+        },
+        {
+          "bracket_thousandths": [
+            -184,
+            -183
+          ],
+          "d_sign": -1,
+          "gauges": 1
+        },
+        {
+          "bracket_thousandths": [
+            252,
+            253
+          ],
+          "d_sign": -1,
+          "gauges": 1
+        },
+        {
+          "bracket_thousandths": [
+            608,
+            609
+          ],
+          "d_sign": 1,
+          "gauges": 1
+        }
+      ]
+    },
+    "phase_cover": {
+      "cells_d_negative": 18470,
+      "cells_d_positive": 1972,
+      "unresolved": 0
+    }
+  },
+  "suite2_bound": {
+    "so3_counterexample": {
+      "d_negative": {
+        "raw_squares": [
+          "(2153519277 - 34180755*sqrt(2177))/2147483648",
+          "8085/16384"
+        ],
+        "transported_squares": [
+          "189/1024",
+          "189/1024"
+        ]
+      },
+      "d_positive": {
+        "raw_squares": [
+          "(2153519277 + 34180755*sqrt(2177))/2147483648",
+          "8085/16384"
+        ],
+        "transported_squares": [
+          "189/1024",
+          "189/1024"
+        ]
+      },
+      "sum_of_squares": "189/512",
+      "sum_squared": "189/256"
+    },
+    "universal_bound": {
+      "last_digit_sharp": true,
+      "strict_lower_bound": "1038449/1000000",
+      "wide_arc_square": 3
+    }
+  },
+  "suite3_finite_groups": {
+    "2I_x_U1_doublet": {
+      "contracting_spin1_gates": {
+        "order_10_size_12_D_phi2_mu2_plus_nu2": 20,
+        "order_6_size_20_D_mu2_plus_nu2": 12
+      },
+      "stable_doublets_for_any_phase": 0
+    },
+    "3A6": {
+      "all_other_radii_at_least": "1001/1000",
+      "classes": [
+        {
+          "gates": 4608,
+          "order": 2,
+          "pairs": 8
+        },
+        {
+          "gates": 4374,
+          "order": 3,
+          "pairs": 54
+        },
+        {
+          "gates": 4374,
+          "order": 3,
+          "pairs": 54
+        },
+        {
+          "gates": 9000,
+          "order": 5,
+          "pairs": 40
+        },
+        {
+          "gates": 9000,
+          "order": 5,
+          "pairs": 40
+        }
+      ],
+      "contracting": 0,
+      "unit_radius_per_involution": 1008
+    },
+    "A5": {
+      "classes": [
+        {
+          "gates": 54,
+          "order": 3,
+          "pairs": 6
+        },
+        {
+          "gates": 250,
+          "order": 5,
+          "pairs": 10
+        },
+        {
+          "gates": 250,
+          "order": 5,
+          "pairs": 10
+        }
+      ],
+      "contracting_on_all_of_su3": 0,
+      "spin1_contracting": 240,
+      "spin2_nilpotent": 120,
+      "total_gates": 7080
+    },
+    "PSL27": {
+      "all_other_radii_at_least": "1001/1000",
+      "classes": [
+        {
+          "gates": 512,
+          "order": 2,
+          "pairs": 8
+        },
+        {
+          "gates": 108,
+          "order": 3,
+          "pairs": 12
+        },
+        {
+          "gates": 256,
+          "order": 4,
+          "pairs": 16
+        }
+      ],
+      "nilpotent": 0,
+      "total_gates": 27552,
+      "unit_radius_per_involution": 144
+    }
+  },
+  "suite4_refresh_depth": {
+    "contracting_perturbation": {
+      "half_angle_cosine": [
+        1,
+        1000
+      ],
+      "norm_below_ten_to_minus": 14,
+      "power": 32
+    },
+    "gauge_elimination": {
+      "curve_root_counts": {
+        "f12": 1,
+        "f13": 0
+      },
+      "quintic_coprime": true
+    },
+    "half_turn_depth": {
+      "anticommuting_squares": [
+        2,
+        4
+      ],
+      "minimum_index": 4,
+      "ranks_of_powers": [
+        5,
+        3,
+        1
+      ]
+    },
+    "index_five_certificate": {
+      "contraction_below_ten_to_minus": 36,
+      "radius_ten_to_minus": 45,
+      "s4_entry_lower_bound_thousandths": 3552,
+      "unknowns": 5
+    },
+    "nonswap_exclusions": {
+      "minor_identities": 5,
+      "quartic_roots_in_unit_interval": 0,
+      "three_cycle_trace": -1
+    },
+    "rank_two_square": {
+      "rank_S": 4,
+      "rank_S_squared": 2
+    },
+    "rank_witnesses": {
+      "order_three_control": {
+        "closed": false,
+        "rank": 4,
+        "swap": false
+      },
+      "sixty_degree": {
+        "closed": true,
+        "rank": 5,
+        "swap": false
+      },
+      "swap_rational": {
+        "closed": true,
+        "dim_k_cap_a_perp": 2,
+        "rank": 4,
+        "swap": true
+      }
+    },
+    "swap_rank_locus": {
+      "projection_factors_checked": 7,
+      "surviving_curve": "A = 1/2, 4 n t = 2 s - 1"
+    },
+    "zero_coordinates": {
+      "isolated_minor_gcd_exponents": [
+        3,
+        4
+      ],
+      "quintic_degree": 5
+    }
+  },
+  "tandem_provenance": {
+    "rounds": 2,
+    "sha256": "dbdb45f34d06da240fe5caa20e67da2cbbc1c3fa504cf98ab211a6f645ce6c1e",
+    "steps": 4
+  },
+  "track": "H2_higher_rank_barrington",
+  "vendored_harness_files": 12
+}
