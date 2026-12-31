@@ -1,0 +1,54 @@
+{
+  "ancestry_parent": {
+    "commit_sha": "88efa4facc68c3401d5384920265330a03f58f19",
+    "num_params": 174999,
+    "parent_max_weight_drift": 0.0,
+    "repo_id": "ahrazzle/caelis-v1",
+    "safetensors_sha256": "21c18a41948060ecd0e7fe5614118c9e7aaf28ec3a1f0c3f3fa97da1cb908169"
+  },
+  "file_sha256": {
+    "LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "NOTICE_UPSTREAM_LICENSE.txt": "3341bebbc1fc001646e2d752d17b320c8b07c325dd3ebbe82ab6a5c8e7cde498",
+    "README.md": "332c58b424fc5465277b2f82f425a6f749240e9e7358d5bdbbefbecab2f28964",
+    "SHA256SUMS": "9cd4dda52a48b1219f0a400d5ad6812b41b9ce4edd96c37783f2432592e5501c",
+    "caelis_interpose.py": "4dee6e5098c338c5b336430657b1589b17f7d9391ed76489d46751e38e6830b4",
+    "config.json": "4785d399dfadd44d54fab49e62670e4e103284618d33aa0b9cc370bce069e1a3",
+    "configuration_caelis_v2.py": "65e310898a9a812110c57fe48a38568ed3182c972927e054ffe20028428211da",
+    "eval_report.json": "cb708ed30d99d311cb0c36a2c5b5816738f59fa52edfe4cd13b19c97c0f24d42",
+    "model.safetensors": "486c2ef6aa620b5d5a03dba9c717752b7955257c6d6fc350a90d0efb777c6ac8",
+    "modeling_caelis_v2.py": "03785f57c5ba0c5d3d95ae7bc8c86b1084961cd36506a1ade442b8b5ea364486",
+    "nvml_telemetry.json": "55893d949169e9993b12afad8fc84258ecddd3f6678b69242ddcaa5bc914af4c"
+  },
+  "flagship_checkpoint": {
+    "cold_reload_auto_emb_delta": 0.0,
+    "cold_reload_auto_logits_delta": 0.0,
+    "cold_reload_direct_emb_delta": 0.0,
+    "cold_reload_direct_logits_delta": 0.0,
+    "num_params": 241891,
+    "num_state_dict_keys": 148,
+    "safetensors_bytes": 1042668,
+    "safetensors_sha256": "486c2ef6aa620b5d5a03dba9c717752b7955257c6d6fc350a90d0efb777c6ac8",
+    "selected_seed": 101,
+    "selection_criterion": "val_id_mean + 0.25 * val_id_min (zero OOD peeking)"
+  },
+  "generated_utc": "2026-12-14T02:56:43Z",
+  "go_no_go_gates": {
+    "G1_ancestry_e1_e3": true,
+    "G2_e4_nulls": true,
+    "G3_e5_breakthrough": true,
+    "G4_zero_cholesky_and_speed": true,
+    "G5_schmitt_cayley": true,
+    "G6_cold_reload_and_nvml": true,
+    "verdict": "GO"
+  },
+  "head_to_head_summary": {
+    "v1_e1_e3_mean": 0.990625,
+    "v1_e5_zeroshot": 0.25,
+    "v2_all4_mean": 0.99296875,
+    "v2_e1_e3_mean": 0.990625,
+    "v2_e5_flagship": 1.0
+  },
+  "license": "Apache-2.0",
+  "repo_id": "ahrazzle/caelis-v2",
+  "schema": "caelis.v2.verification_receipt"
+}
