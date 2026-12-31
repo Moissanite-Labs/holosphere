@@ -1,0 +1,152 @@
+# Finite-shell kissing defects, the `[16,11,4]` transversal, and the Golay–Leech shell
+
+This study is a standalone exact-arithmetic certificate bundle. Its core uses only Python integers and `fractions.Fraction`: no floating-point arithmetic, no GPU execution, no model weights, and no bare `assert` statements.
+
+## Scope
+
+Two different kinds of statement are kept separate.
+
+1. **Lattice-shell calculations.** The signed minimal shells of `D3`, `D4`, `E8`, and the Leech lattice are finite antipodal sets. The verifier enumerates their vectors, norms, lattice congruences, representative inner-product histograms, spherical moments, and antipodal symmetry directly.
+2. **General spherical codes.** The finite-shell defect operator is stated without assuming antipodality. Nothing in the arbitrary-code comparison infers `x ∈ X ⇒ -x ∈ X`. The lattice constructions do not license that inference for a general spherical packing.
+
+The defect coefficients certified here are
+
+| dimension | kissing number | finite-shell coefficient |
+|---:|---:|---:|
+| 3 | 12 | `7/2` |
+| 4 | 24 | `16/5` |
+| 8 | 240 | `71667/10000` |
+| 24 | 196560 | `200841/10000` |
+
+For a separated set of `n` centres with `m` contact pairs, the defect is `D = tau_d n/2 - m`. The scripts replay the exact rational cap, lens, isoperimetric, harmonic-polynomial, variance, and powered volume comparisons underlying the envelopes `D >= c_d n^(1-1/d)` in the stated dimensions. In dimensions 8 and 24 they also replay the larger limiting coefficients `86016/10000` and `323570/10000` as exact powered inequalities. The certificate is a finite arithmetic replay of those proof steps, not a claim that the unrestricted optimal coefficients are known. The implementation also exposes exact powered comparisons of `(tau n/2 - m)^d` against `c_d^d n^(d-1)`, avoiding every transcendental or floating-point evaluation of the fractional exponent; the certificate replays those comparisons on the first lattice-shell examples.
+
+## The sharp Hamming transversal
+
+Number the sixteen coordinates `0..15`. The extended binary Hamming code is the set of even-weight words whose occupied coordinate indices have bitwise XOR zero. It has parameters `[16,11,4]` and weight distribution
+
+```text
+1 + 140 z^4 + 448 z^6 + 870 z^8 + 448 z^10 + 140 z^12 + z^16.
+```
+
+Choosing the words with bit zero equal to zero selects exactly one word from every complementary pair. The resulting `1,024` words are a linear subgroup and, in binary integer coordinates, every pairwise squared chord distance is one of
+
+```text
+4, 6, 8, 10, 12.
+```
+
+The exact pair counts are:
+
+| squared distance | pairs |
+|---:|---:|
+| 4 | 53,760 |
+| 6 | 143,360 |
+| 8 | 222,720 |
+| 10 | 86,016 |
+| 12 | 17,920 |
+
+Centring the cube at `(1/2)^16` puts the words on a sphere of squared radius `4`; scaling that centred sphere to unit radius gives pairwise inner products `1 - d/8`. Their real linear rank is certified as `16` by an exact Bareiss determinant of magnitude `2,097,152` on sixteen displayed sign rows, so the codebook is not a lower-dimensional affine artifact. Only five distance labels occur, so no tetrahedron can have six distinct edge labels. Hence the codebook is rainbow-`K4`-free.
+
+The extension obstruction is explicit. Add the complementary zero word `65535`. The four words
+
+```text
+0, 65535, 60, 1478
+```
+
+have lexicographic pair distances
+
+```text
+16, 4, 6, 12, 10, 8,
+```
+
+six distinct values. Because the `1,024`-word transversal is a subgroup, translating this witness by any word `t` in the transversal covers the addition of its complement `t XOR 65535`. Thus every complementary completion of this particular maximal transversal produces a rainbow tetrahedron.
+
+The bundle also replays the independent length-15 Delsarte cap
+
+```text
+F = 6 K0 + 6 K1 + 3 K2 + 3 K3 + K4 + K5,
+F(0) = 6144,
+F(4) = F(6) = F(8) = F(10) = F(12) = 0,
+```
+
+so `F(0)/6 = 1024`. This cap applies to binary length-15 codes constrained to the same five-distance spectrum. It is not being used to smuggle in a proof of the stronger general rainbow-free classification; that distinction is intentional.
+
+## Exact rational baselines on `S^15`
+
+For comparison, the study normalises the centred Hamming words to unit vectors on `S^15` and evaluates three exact quantities:
+
+* angular separation, reported through the maximum pairwise inner product and the margin `1 - max inner`;
+* collision behaviour, reported by counting pairs with inner product strictly above `1/2`, equivalently squared chord below the Hamming minimum after unit scaling;
+* frame distortion, reported as mean squared pairwise inner product minus the Welch bound `21/341`.
+
+The random baselines are exact rational stereographic points. Fifteen integer parameter vectors with coordinates in `[-3,3]` are divided by `8`; the resulting stereographic coordinates are rational unit vectors. Seeds `101`, `202`, and `303` are generated by a fixed integer mixing function, not by a floating-point or library RNG. The naive hypercube baseline consists of all `1,024` ten-bit cube vertices embedded in the first ten coordinates, with exact common normalisation.
+
+The Hamming transversal has maximum inner product `1/2`, zero strict collision pairs, and frame potential exactly equal to the Welch bound. Its angular margin is `1/2`. The hypercube baseline has maximum inner product `4/5`, `28,160` strict collision pairs, and Welch excess `64/1705`. Each random seed has a larger maximum inner product, more than twelve thousand strict collision pairs, and positive Welch excess. The certificate stores the exact rational numerator and denominator of every baseline statistic.
+
+## Golay, `E8`, and Leech shell data
+
+The extended binary Golay code is generated from the cyclic polynomial with exponents
+
+```text
+0, 1, 5, 6, 7, 9, 11
+```
+
+extended by the parity coordinate. The replay checks `4,096` distinct words, row-pair orthogonality, and the self-dual weight enumerator
+
+```text
+1 + 759 z^8 + 2576 z^12 + 759 z^16 + z^24.
+```
+
+The Leech minimal shell is then built in its three exact families:
+
+* `1,104` signed coordinate pairs of magnitude `4`;
+* `97,152` even-sign-parity vectors of magnitude `2` on Golay octads;
+* `98,304` shifted sign vectors with one coordinate of magnitude `3`.
+
+Every vector is checked to have squared norm `32` and to satisfy the Leech lattice parity, reduction, and sum congruences. Against a fixed signed-pair representative, the exact inner-product histogram is
+
+| inner product | multiplicity |
+|---:|---:|
+| -32 | 1 |
+| -16 | 4,600 |
+| -8 | 47,104 |
+| 0 | 93,150 |
+| 8 | 47,104 |
+| 16 | 4,600 |
+| 32 | 1 |
+
+The shell moment equations match the spherical moments through degree `11`; degree `12` is not claimed. The count including origin-to-shell contacts is `452,284,560`. The `E8` shell replay gives `240` vectors, the histogram multiplicities `1,56,126,56,1` at inner products `-8,-4,0,4,8`, moment agreement through degree `7`, and `6,960` contacts including the origin. `D3` and `D4` are replayed through degrees `3` and `5`, respectively.
+
+## Independent verification and negative controls
+
+`certify.py` is the generator. `verify.py` does not import it or any shared study module. The verifier rebuilds the Hamming code as evaluation vectors of Boolean polynomials of degree at most two, rebuilds the Golay code by XOR-polynomial rows, orthogonalises the harmonic polynomials by exact spherical moments rather than the generator's recurrence, checks lattice membership from congruences, replays all baselines, compares the canonical payload digest, and runs `22` in-memory negative controls.
+
+The negative controls include:
+
+* the explicit `1,025`-word rainbow witness;
+* rejection of an antipodal-symmetry assumption on a non-antipodal spherical set;
+* bad Hamming syndrome, complement-pair, shortened-transversal, witness, and Delsarte mutations;
+* random-seed and hypercube-size mismatches;
+* Golay generator, orthogonality, and enumerator mutations;
+* `E8` parity and histogram mutations;
+* Leech octad-sign, shifted-congruence, and histogram mutations;
+* dimension-3, dimension-4, dimension-8, and dimension-24 defect-coefficient mutations;
+* an attempt to place an arbitrary assumed-antipodal code inside the lattice-only theorem scope.
+
+## Replay
+
+From the repository root:
+
+```sh
+python3 -I -B studies/kissing-defect-hamming-golay/certify.py --standalone >/dev/null
+python3 -I -B studies/kissing-defect-hamming-golay/verify.py --json
+python3 -I -O -B studies/kissing-defect-hamming-golay/verify.py --json
+python3 -I -B -W error studies/kissing-defect-hamming-golay/verify.py --json
+```
+
+Use `PYTHONDONTWRITEBYTECODE=1` for bytecode-free execution. The verifier scans both Python sources for floating-point literals, forbidden numerical imports, dynamic evaluation, and assertion statements before replaying the certificate.
+
+The canonical certificate is `certificate.json`; its current payload digest is
+
+```text
+1e3134ac94d97c6973dd1e6008fa7e402ccf95c6c73be266b57b56bf500a07ac
+```
