@@ -1,0 +1,88 @@
+{
+  "experiment_a_fp32_depth64": {
+    "c10plus_depth64_exploded_above_1e1": true,
+    "c10plus_s119_fp32_geodesic_error_by_depth": {
+      "0": 0.0049999938,
+      "1": 0.0087102945,
+      "12": 0.4137384012,
+      "16": 0.6282624775,
+      "2": 0.0143754859,
+      "32": 0.6283185307,
+      "4": 0.0371223206,
+      "64": 0.6283185307,
+      "8": 0.2553260706
+    },
+    "hurwitz_depth64_healed_below_1e5": true,
+    "hurwitz_ord6_fp32_geodesic_error_by_depth": {
+      "0": 0.0049999944,
+      "1": 0.0125534807,
+      "12": 0.0006478838,
+      "16": 9.32778e-05,
+      "2": 0.0407623935,
+      "32": 1.49e-07,
+      "4": 0.0280631848,
+      "64": 8.43e-08,
+      "8": 0.0045716058
+    },
+    "initial_eps": 0.01,
+    "s119_T_E_D_rounded": [
+      2.8541019662,
+      2.7639320225,
+      1.2360679775
+    ],
+    "s119_dominant_root_phi_residual_lt_1e12": true,
+    "s119_exact_char_poly_verified": true
+  },
+  "experiment_b_depth3_nilpotent_f3": {
+    "c_value": 0,
+    "quadratic_scaling_f3_fp32": {
+      "1e-01": {
+        "err_div_eps_sq": 1.947,
+        "err_f3": 0.019470003918
+      },
+      "1e-02": {
+        "err_div_eps_sq": 1.964167,
+        "err_f3": 0.000196416666
+      },
+      "1e-03": {
+        "err_div_eps_sq": 2.146513,
+        "err_f3": 2.146513e-06
+      },
+      "3e-02": {
+        "err_div_eps_sq": 1.960596,
+        "err_f3": 0.001764536209
+      },
+      "3e-03": {
+        "err_div_eps_sq": 1.947894,
+        "err_f3": 1.7531048e-05
+      }
+    },
+    "quadratic_scaling_f3_fp64_reference": {
+      "1e-01": {
+        "err_div_eps_sq": 1.946992,
+        "err_f3": 0.019469922784
+      },
+      "1e-02": {
+        "err_div_eps_sq": 1.963066,
+        "err_f3": 0.000196306571
+      },
+      "1e-03": {
+        "err_div_eps_sq": 1.964096,
+        "err_f3": 1.964096e-06
+      },
+      "3e-02": {
+        "err_div_eps_sq": 1.9604,
+        "err_f3": 0.001764359672
+      },
+      "3e-03": {
+        "err_div_eps_sq": 1.963876,
+        "err_f3": 1.7674883e-05
+      }
+    },
+    "quadratic_self_healing_fp32_confirmed": true,
+    "quadratic_self_healing_fp64_confirmed": true
+  },
+  "oracle_class": "fp32_numerical",
+  "separate_from_exact_part_e": true,
+  "track": "H1_spinor_barrington_stability"
+}

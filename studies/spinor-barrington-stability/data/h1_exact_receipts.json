@@ -1,0 +1,164 @@
+{
+  "ant_router_provenance": {
+    "destination": "opus-5-6",
+    "route": "ROUTE_AMBER_FAIL_CLOSED",
+    "task_sha256": "6cc9ecb6091d18a01987170a7d26ddeb835bcc1357e6d50a0d50cb62a1d47ad1"
+  },
+  "counterfactual_verdict_graded": {
+    "all_gates_passed": true,
+    "final_score": "1.000000000000",
+    "harness_selftest_passed": true,
+    "harness_source": "Foundation-0/counterfactual-harness (vendored, digest-pinned)",
+    "verdict_sha256": "aaceea2a33b9373bef9224b0ac0dad09f96901aeffca44fa78c2e95c4bb53b04"
+  },
+  "doc_and_ast_hygiene": {
+    "ast_clean": true,
+    "ast_div_count": 0,
+    "ast_pow_count": 0,
+    "docs_verified": {
+      "README.md": 35,
+      "THEOREM_AND_PROOFS.md": 31
+    },
+    "pinned_files_verified": 20
+  },
+  "fault_suite": {
+    "clean_twins_passed": 25,
+    "distinct_error_kinds": 25,
+    "fault_tests_passed": 25,
+    "fault_tests_total": 25,
+    "kinds": [
+      "f01_swap_tree_for_quad:WITNESS_SWAP_TREE_TO_QUAD",
+      "f02_swap_diag_for_wire:WITNESS_SWAP_DIAG_TO_WIRE",
+      "f03_swap_depth3_for_depth2:WITNESS_SWAP_DEPTH3_TO_DEPTH2",
+      "f04_closure_outside_neg:CLOSURE_WINDOW_VIOLATION",
+      "f05_closure_outside_pos:CLOSURE_UPPER_VIOLATION",
+      "f06_formula_overclaim:FORMULA_OVERCLAIM_FAIL",
+      "f07_polygon_overtight:POLYGON_INCLUSION_FAIL",
+      "f08_dual_overclaim_120:DUAL_LYAPUNOV_FAIL",
+      "f09_neg_branch_overtight:NEG_BRANCH_LYAPUNOV_FAIL",
+      "f10_depth3_angle_tamper:DEPTH3_NILPOTENT_FAIL",
+      "f11_2i_broken_closure:GATE_CLOSURE_FAIL",
+      "f12_s119_claimed_stable:C10PLUS_S119_UNSTABLE",
+      "f13_interval_unresolved:INTERVAL_UNRESOLVED_BOXES",
+      "f14_cf_decoy_fail:GATE_DECOY_FAIL",
+      "f15_cf_equiv_vacuous:GATE_EQUIV_VACUOUS",
+      "f16_cf_equiv_drop_fail:GATE_EQUIV_DROP_FAIL",
+      "f17_cf_pos_control_fail:GATE_POS_CONTROL_FAIL",
+      "f18_cf_frame_parity_fail:GATE_FRAME_PARITY_FAIL",
+      "f19_cf_float_forbidden:FLOAT_FORBIDDEN",
+      "f20_json_duplicate_key:JSON_DUPLICATE_KEY",
+      "f21_cf_hard_zero_required:GATE_HARD_ZERO_REQUIRED",
+      "f22_vendor_digest_tamper:VENDOR_DIGEST_MISMATCH",
+      "f23_shipped_verdict_tamper:SHIPPED_VERDICT_MISMATCH",
+      "f24_doc_integrity_tamper:DOC_INTEGRITY_FAIL",
+      "f25_equiv_so3_sensitivity:EQUIV_SO3_SENSITIVE"
+    ]
+  },
+  "oracle_class": "exact_algebraic_Q_Qsqrt5_Qs5_Qs8",
+  "shipped_verdict_check": {
+    "shipped_grade_exact_match": true,
+    "shipped_verdict_byte_exact": true,
+    "verdict_sha256": "aaceea2a33b9373bef9224b0ac0dad09f96901aeffca44fa78c2e95c4bb53b04"
+  },
+  "suite1_window_lipschitz_formula": {
+    "c_minus_bracket": [
+      "-2015159/5000000",
+      "-4030317/10000000"
+    ],
+    "c_plus_bracket": [
+      "1068297/1250000",
+      "8546377/10000000"
+    ],
+    "cayley_identity_checks": 19,
+    "h12_exact_rational_checks": 370,
+    "sharp_constant_lower_bound": "1038449/1000000",
+    "sun_lipschitz_checks": 69
+  },
+  "suite2_tree_vs_quadratic_qs5": {
+    "c10plus_neg_quotient_lyapunov": {
+      "common_kernel_exact": true,
+      "neg_branch_rho_upper_bound": "19/20",
+      "sylvester_2x2_positive": true
+    },
+    "c10plus_pos_polygon": {
+      "p0_vertices": 10,
+      "p1_vertices": 34,
+      "rho_upper_bound": "99999/100000",
+      "strict_edge_checks": 1936
+    },
+    "c10plus_pos_quadratic_dual": {
+      "quadratic_lower_bound": "109/100",
+      "sylvester_minors_positive": true
+    },
+    "cplus_endpoint_rho_upper": "922/1000"
+  },
+  "suite3_interval_cover_dyadic": {
+    "dyadic_shift": 34,
+    "five_corner_32_31_boxes": 8863586,
+    "five_corner_max_depth": 25,
+    "five_corner_rejected": 4433795,
+    "five_corner_unresolved": 0,
+    "six_word_128_127_boxes": 4251259,
+    "six_word_max_depth": 24,
+    "six_word_rejected": 2136984,
+    "six_word_unresolved": 0
+  },
+  "suite4_depth2_and_depth3_q8": {
+    "depth2_endpoint_identity_checks": 13,
+    "depth2_impossible_universally": true,
+    "depth3_nilpotent_q8": {
+      "S2_nonzero": true,
+      "S3_exact_zero": true,
+      "field": "Q[s]/(s^4 - 4s^2 + 2)"
+    }
+  },
+  "suite5_discrete_2i_dichotomy": {
+    "c10minus": {
+      "closed_stable_proj": 5,
+      "comm_pairs": 10,
+      "distinct_char_polys": 45,
+      "inv_phi_X2_2I": 20,
+      "inv_phi_X2_proj": 5,
+      "s119_exact_poly_found": false,
+      "strict_stable_2I": 20,
+      "strict_stable_proj": 5,
+      "total_proj_gates_A5": 250,
+      "total_spinor_gates_2I": 1000
+    },
+    "c10plus": {
+      "closed_stable_proj": 0,
+      "comm_pairs": 10,
+      "distinct_char_polys": 45,
+      "inv_phi_X2_2I": 0,
+      "inv_phi_X2_proj": 0,
+      "s119_exact_poly_found": true,
+      "strict_stable_2I": 0,
+      "strict_stable_proj": 0,
+      "total_proj_gates_A5": 250,
+      "total_spinor_gates_2I": 1000
+    },
+    "excluded_classes_zero_pairs": [
+      "ord3",
+      "ord4",
+      "c5m",
+      "c5p"
+    ],
+    "group_2i_order": 120,
+    "hurwitz_witness_exact_inv_phi": true,
+    "ord6": {
+      "closed_stable_proj": 3,
+      "comm_pairs": 6,
+      "distinct_char_polys": 16,
+      "inv_phi_X2_2I": 12,
+      "inv_phi_X2_proj": 3,
+      "s119_exact_poly_found": false,
+      "strict_stable_2I": 12,
+      "strict_stable_proj": 3,
+      "total_proj_gates_A5": 54,
+      "total_spinor_gates_2I": 216
+    },
+    "ord6_single_wire_abs_Eu_Ev_subset_1_sqrt5": true
+  },
+  "track": "H1_spinor_barrington_stability",
+  "vendored_harness_files_pinned": 12
+}
