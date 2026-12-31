@@ -156,13 +156,8 @@ def _is_finite_real(val: Any) -> bool:
 
 
 def _is_finite_f32(val: Any) -> bool:
-    if not _is_finite_real(val):
-        return False
-    try:
-        packed = struct.pack("<f", float(val))
-    except OverflowError:
-        return False
-    return math.isfinite(struct.unpack("<f", packed)[0])
+    # The halfway point above the largest binary32 value rounds to infinity.
+    return _is_finite_real(val) and abs(float(val)) < 2.0**128 - 2.0**103
 
 
 def _coerce_path(val: Any, code: str) -> Path:
