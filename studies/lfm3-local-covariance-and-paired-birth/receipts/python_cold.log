@@ -1,0 +1,21 @@
+PREREGISTRATION.json: OK
+guard: idle board confirmed, covariance.py python cold
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+python True raw_lut4 0.1277529097048263 0.0 3.092627123
+python True ema_ctrl 0.12775703603236463 0.0 3.4594314080000004
+python True blind_pair 0.12535846365370235 0.0 3.3198184950000003
+python True u7_observer 0.1279587645994564 0.0 3.1059036800000004
+python True m2_cov 0.1091588450651757 0.0 3.156308042
+python True observer_m2 0.11077546858075828 0.0 3.162379211
+python True reflected_null 0.1930791960529671 0.0 3.5442937440000004
+python True shuffled_null 0.15243997044804394 0.0 3.209117521
+python True reversed_null 0.12769714141660082 0.0 3.1783915240000002
+python_cold {'prereg': 'b5a7ae92442e226e594a84c32697e3ba7bc8f8a4b29bf7f43405ce8297b383be', 'device': 'NVIDIA GeForce RTX 3080 Laptop GPU', 'torch': '2.15.0+cu132', 'triton': '3.9.0', 'peak_allocated': 3918492672, 'peak_reserved': 3938451456, 'peak_nvml': 4283629568, 'cleanup_bytes': 0, 'script': 'ff3662ca5e1f8494ae7a07454d53a1d4b5c799a2e977525845443c749988e443', 'common': 'aed7106f28bbaafc377ddfc33511bd68d92e7c77f91d84d1ba6fc0caad32b808', 'runtime': '5d080fb2eb39b64c9d6fc11df7bc7f91db481615bc6a4cb342ff00ada27165cc'}
+
+real	0m53.092s
+user	0m50.076s
+sys	0m7.013s
+post_exit_mib=2 rc=0

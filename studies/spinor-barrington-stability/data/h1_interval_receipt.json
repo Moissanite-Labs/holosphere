@@ -1,0 +1,22 @@
+{
+  "cover_5corner_32_31": {
+    "boxes": 8863586,
+    "max_depth": 25,
+    "rejected": 4433795,
+    "skipped_outside": 11908,
+    "threshold": "32/31",
+    "unresolved": 0
+  },
+  "cover_6word_128_127": {
+    "boxes": 4251259,
+    "max_depth": 24,
+    "rejected": 2136984,
+    "skipped_outside": 1888,
+    "threshold": "128/127",
+    "unresolved": 0
+  },
+  "dyadic_shift": 34,
+  "max_depth_limit": 26,
+  "selftest_passed": true,
+  "zero_float_arithmetic": true
+}

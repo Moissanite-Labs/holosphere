@@ -1,0 +1,45 @@
+{
+  "all_gates_passed": true,
+  "eps": "1/20",
+  "final_score": "1.000000000000",
+  "gates": {
+    "decoy_collapse": {
+      "bound": "<= 1/2 + 1/10 * (1 - 1/2)",
+      "detail": "decoy collapsed to chance",
+      "metric": "0",
+      "passed": true
+    },
+    "equivariance": {
+      "bound": "<= 1/100",
+      "detail": "3 perturbations held",
+      "metric": "0",
+      "passed": true
+    },
+    "frame_parity": {
+      "bound": "== 24",
+      "detail": "counts match",
+      "metric": "24",
+      "passed": true
+    },
+    "positive_control": {
+      "bound": ">= 9/10",
+      "detail": "control detected",
+      "metric": "1",
+      "passed": true
+    }
+  },
+  "harness_selftest_passed": true,
+  "harness_source": "Foundation-0/counterfactual-harness (vendored, digest-pinned)",
+  "normalized_slices": {
+    "discrete_2i_diagonal_stability_balanced": "1",
+    "tree_vs_quadratic_and_depth3_balanced": "1",
+    "universal_obstructions_exact_suite": "1"
+  },
+  "schema": "counterfactual_harness.grade.v1",
+  "score_is_exact": true,
+  "slice_count": 3,
+  "slices_above_ceiling": [],
+  "smoothed_product": "9261/8000",
+  "ungated_score": "1.000000000000",
+  "verdict_sha256": "aaceea2a33b9373bef9224b0ac0dad09f96901aeffca44fa78c2e95c4bb53b04"
+}

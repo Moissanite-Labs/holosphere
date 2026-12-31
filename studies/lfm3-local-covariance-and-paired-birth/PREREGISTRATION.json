@@ -1,0 +1,158 @@
+{
+  "birth": {
+    "arms": "static frozen, unpaired, global_cosine paired tail, reset_cosine paired full restart, df_eff paired lambda=0.01 ->1.02, paired constant, shuffled twin, dead zero-outgoing. Same 128 minibatches of 128 per arm, half language half graph. CE plus L2 on displacement. eta=.05, first update eta=1e-5 for all live branches. Tail begins at 75%.",
+    "data": "each plan and each birth seed; UTF8 bytes of decoded cal/test windows plus deterministic 6-node directed graphs, s=0 t=5, BFS labels, separate graphs for held-out. Frozen after compact GRU pretraining. 64-D block transform and exact transitive-closure graph features at birth.",
+    "kill": "any paired birth nonzero, non-opposite or zero gradient, non-descent or remainder bound failure kills identity test. Promotion additionally requires 3 lineages and paired beats best static/LR control on joint held loss for >=2/3 seeds per lineage with exact graph accuracy and time within 5% of best control. Otherwise no generalization promotion.",
+    "test": "FP64 affine head branches. Exact birth logit and loss equality. Gradients opposite. Test actual first CE delta against linear term, convex remainder in [-1e-12,eta^2 mean(||X J^T g||^2)+1e-12] by Hessian norm <=1/2. Report measured residual, no finite-step equality assumption."
+  },
+  "covariance": {
+    "arms": [
+      "raw_lut4",
+      "ema_ctrl",
+      "blind_pair",
+      "u7_observer",
+      "m2_cov",
+      "observer_m2",
+      "oracle_frame",
+      "reflected_null",
+      "shuffled_null",
+      "reversed_null"
+    ],
+    "kill": "any mismatch in fused gate, <3 effective strict-positive raw minus M2 KL lineages, any test cold diff !=0, any reflected win vs raw, or nonzero storage/ops delta kills M2. Observer requires scan max <=1e-12 and lower mean test KL than blind and M2. Additional supplementary check 100*(min(raw,EMA,blind)-arm)/raw KL >=2 on both supplementary Wiki prefill 8x256 and 32x512, zero extra operations for promotion. Report separately.",
+    "models": "A vs frozen v2 M2 two-pass Jacobi local student covariance scale fit. Verify 153 changed scale slots and nothing else. Also measure unconstrained centered b=-Cov(Wteacher*(Xs-Xt),Xs) G^-1 with ridge 1e-5 mean diagonal at final feed-forward w1 on calibration. No extra dense correction deployed.",
+    "nulls": "2A-M2 reflected FP16, per-matrix shuffled relative M2 gain on A, time-reversed r for raw observer, clone one root 3 times. Reflected win defined as KL below raw, also count below M2.",
+    "primary": "full-vocab forward KL teacher||arm nats/target, NLL/PPL, equal targets. Test cached B=4 token by token, every packed projection swap 2/13. Cal and validation use batched prefill. Separate process test cold reload with all logit bits. No hyperparameter search.",
+    "receivers": "post-final-norm before tied BF16 head. 1024 real 2x2 blind pairs with 0.01 mean-diagonal identity-centered ridge, 4096 FP32 slots also for EMA and observer. EMA previous weight .02. U7 512 quaternion groups, zero initial m,p, rho=.95 q=1 r=.01*(1+mean(z^2)) capped at .10, phase .04 rad about i. FP64 serial vs affine prefix doubling. Same rule on v2 for the observer. Oracle=teacher."
+  },
+  "graph": {
+    "lineages": [
+      {
+        "analysis_unit": "paragraph",
+        "domain": "English encyclopedia",
+        "files": {
+          ".cache/huggingface/hub/datasets--Salesforce--wikitext/snapshots/b08601e04326c79dfdd32d625aee71d232d685c3/wikitext-2-raw-v1/test-00000-of-00001.parquet": "5f1bea067869d04849c0f975a2b29c4ff47d867f484f5010ea5e861eab246d91",
+          ".cache/huggingface/hub/datasets--Salesforce--wikitext/snapshots/b08601e04326c79dfdd32d625aee71d232d685c3/wikitext-2-raw-v1/train-00000-of-00001.parquet": "e83889baabc497075506f91975be5fac0d45c5290b6b20582c8cd1e853d0c9f7",
+          ".cache/huggingface/hub/datasets--Salesforce--wikitext/snapshots/b08601e04326c79dfdd32d625aee71d232d685c3/wikitext-2-raw-v1/validation-00000-of-00001.parquet": "204929b7ff9d6184953f867dedb860e40aa69c078fc1e54b3baaa8fb28511c4c"
+        },
+        "model_tokenizer": "7e226e34bface23ccf6e495d157bf77186c1c30a7659880e1a8994db528c3701",
+        "name": "wiki",
+        "plan_sha256": "592c18ab0335695c7bd0d55c53842763406b88575cd11ea889686701622d41c0",
+        "primary": "mean forward KL raw minus frozen v2, 8 untouched test windows, 64 targets each; local receiver fit on 48 train only, validation descriptive, independent cold replay",
+        "root": "Salesforce/wikitext",
+        "sampling": "official splits, one random word start per paragraph, exclude first 250 test rows",
+        "seed": 6109,
+        "source_lexer": "whitespace word boundaries",
+        "split_digests": {
+          "test": "49a29a5afcb415862cd7ce5dcd5dd95de1c8075d3e170c81faa148f8afadb326",
+          "train": "87193bfa6a5b83d87284c2d00b1a94d684d73cd2dd2bf4ed2b0f212dba2251ad",
+          "validation": "e1f40e49966028e689814588587e1fa0ab151105ce8a3516f4bc4931bc47a9bf"
+        },
+        "split_family": "wikitext-2-raw-v1",
+        "study": "e8ce0fb7ab1ffe521d71caa8cd8477e4851c59115e4ffef78a693f932f4c50de"
+      },
+      {
+        "analysis_unit": "Python problem",
+        "domain": "Python source",
+        "files": {
+          ".cache/huggingface/hub/datasets--google-research-datasets--mbpp/snapshots/4bb6404fdc6cacfda99d4ac4205087b89d32030c/full/test-00000-of-00001.parquet": "566fd53060ffba5766dace1d1e2f4c38906781526de222b0dfbdbc325b696c77",
+          ".cache/huggingface/hub/datasets--google-research-datasets--mbpp/snapshots/4bb6404fdc6cacfda99d4ac4205087b89d32030c/full/train-00000-of-00001.parquet": "09d125ca31edacb7800be8c67c45abff618faf0214ff551291817d06bdb914ae",
+          ".cache/huggingface/hub/datasets--google-research-datasets--mbpp/snapshots/4bb6404fdc6cacfda99d4ac4205087b89d32030c/full/validation-00000-of-00001.parquet": "3f0ec060987432d99fe8fb409d31e6c67445b208a01741c5583517c80a10fe80"
+        },
+        "model_tokenizer": "7e226e34bface23ccf6e495d157bf77186c1c30a7659880e1a8994db528c3701",
+        "name": "python",
+        "plan_sha256": "01bcace524769bf8c17a7324d422a81feb6ef8e6c87987f98414e8a9e8408c52",
+        "primary": "mean forward KL raw minus frozen v2, 8 untouched test windows, 64 targets each; local receiver fit on 48 train only, validation descriptive, independent cold replay",
+        "root": "google-research-datasets/mbpp",
+        "sampling": "official disjoint task ids, def or import starts, code field only",
+        "seed": 6263,
+        "source_lexer": "Python tokenize.NAME",
+        "split_digests": {
+          "test": "0d66914138b442ce1d92705aa43d6b32c1e6aba1c407d5de4c263ef0e4d314e4",
+          "train": "6c53e9de7fc8f6705ed2d247bead6419dbfc3b86b03f496205d21db37c5c07a3",
+          "validation": "8c658066d8522427dcee6e6fec89696c027fc6051053d3ebdcbff3c530b72d17"
+        },
+        "split_family": "full-task-id",
+        "study": "449d72554782a8d49c88a7764e80489fb098f3ab161a0bf395b236e4e8bc0e59"
+      },
+      {
+        "analysis_unit": "text block",
+        "domain": "Arabic historical pharmacology",
+        "files": {
+          "hf-datasets/islamic-scientific-heritage-text/01_medicine/diya_al_din_ibn_al_baytar_593_646h/al_jami_li_mufradat/ibn_al_baytar_jamic_mufradat.jsonl": "d4dbe581b49d2f0bfe28078de0b7398c73ca18977207b2535c77bbc4e103e1ea"
+        },
+        "model_tokenizer": "7e226e34bface23ccf6e495d157bf77186c1c30a7659880e1a8994db528c3701",
+        "name": "arabic",
+        "plan_sha256": "3ce773af664cf92e1fcb215e315e024db23755d55c35323fc0e123bd254f0f1b",
+        "primary": "mean forward KL raw minus frozen v2, 8 untouched test windows, 64 targets each; local receiver fit on 48 train only, validation descriptive, independent cold replay",
+        "root": "hozifa1/islamic-scientific-heritage",
+        "sampling": "one full_text, 256-character blocks in separate 60/20/20 percent bands",
+        "seed": 6407,
+        "source_lexer": "Arabic letter run starts",
+        "split_digests": {
+          "test": "fb4005f7c033f33fcc8ad367f5076bd14a0323a6252f5c93e0eb9e8546f45e01",
+          "train": "b3a6b1870e6c1142d1a85ef51d21c4ec8dad3652883a0951a351bb3d4a140d3a",
+          "validation": "054c6052ec3878af7000464f7f12aafe33121c9cc152eac165f104a9030b7c39"
+        },
+        "split_family": "Ibn al-Baytar al-Jami thirds",
+        "study": "98a4a95d00ea07f13c192c22596d39c3015354f834c9f30abec8d9d7d1c78400"
+      }
+    ],
+    "pins": {
+      ".cache/huggingface/hub/models--LiquidAI--LFM3-1.7B/snapshots/f72dfe953f534820b0cbbbff63b003fd2d43ced5/config.json": "8c6ae8b8f6d88c87cfb98cf4b5e34e943d0ee07e24215c4121b3159a46e1399d",
+      ".cache/huggingface/hub/models--LiquidAI--LFM3-1.7B/snapshots/f72dfe953f534820b0cbbbff63b003fd2d43ced5/model.safetensors": "135922caef64e81e52af88ede8b7c3ddaa9d6da220a9737fb3065275dbfb4330",
+      ".cache/lfm3-gs20/M2.safetensors": "3be69acba9ec2477dccdd2e121b87bd53a7053f3d33228b559bc809e15df050b",
+      ".cache/strike18-lfm3/A.safetensors": "6546b73dbdb89d01b173a90a7a273e66366b8e78cb0c30dcd13e39b823cd352d",
+      ".cache/strike18-lfm3/data.json": "f10bb1bd45ce00180930a24c2364f6c80109e420881e3b683837147622c522b2",
+      "hf-releases/LFM3-1.7B-SphereMap-LUT4-Deconv-v2/config.json": "8c6ae8b8f6d88c87cfb98cf4b5e34e943d0ee07e24215c4121b3159a46e1399d",
+      "hf-releases/LFM3-1.7B-SphereMap-LUT4-Deconv-v2/lut4.py": "a6ad651276b996139c37b02da9d1495f51dadb7b96faa6dc277dbc362cf28f6d",
+      "hf-releases/LFM3-1.7B-SphereMap-LUT4-Deconv-v2/model.safetensors": "91f2e25a829e59513b9ae7ba07040d4cd68f44c20c571e66de191a2b2ba44e1a",
+      "hf-releases/LFM3-1.7B-SphereMap-LUT4-Deconv-v2/tokenizer.json": "7e226e34bface23ccf6e495d157bf77186c1c30a7659880e1a8994db528c3701",
+      "hf-releases/LFM3-1.7B-SphereMap-LUT4-Deconv/model.safetensors": "a2730da080b02fb0f8ac1743e003b2590612a2d5a5de9b6b42346d2f3d87f586"
+    },
+    "preparer": "a95909ee6a9d04c60e82b86ae30727077432586ec2c1d0390d944c6f489b0b19",
+    "upstream_clone": [
+      1,
+      "vetoed_single_lineage"
+    ],
+    "upstream_gate_sha256": "25dc2e74cad381168fed9a630c48f62e9756aa82022c70742ea08c0fc0863753",
+    "upstream_gate_with_unit_gain": [
+      3,
+      "accepted"
+    ]
+  },
+  "kernel": {
+    "benchmark": "3 alternating pairs AB BA AB of 96 cached single-token steps after 16 warmup and fresh 64-token prefill from first wiki train window. Same frozen v2, A original default, B fixed swap 2/13 across all projections. Supplement isolated fused projection bank graph replays.",
+    "fixture": "16x256 BF16 x0=1/8 all signs +, constant codes and unit scales. Original +207/128 vs -207/128. All 16 codes, default, swap 2/13, 24 random permutations, zeros, half subnormals, literal altered table. Compare raw bits to CPU and rational oracle within fixture. Test lower ties vs complementary zero orientation offline only.",
+    "kill": "any nonzero custom relabel error or generated token discrepancy kills fast path. Material regression if median paired fixed/hardcoded rate <0.95 for cached decode. Require >=0.95 also for isolated bank for full kernel speed claim."
+  },
+  "lineage_gate": "Transitive union on canonical root, any identical raw hash, domain, upstream lexer, split family, plan or frozen study. Source-specific lexical sampling precedes shared final LFM3 encoding. Independent analysis and receiver fit per contract, no pooled selection. Also report conservative shared-model-tokenizer/umbrella sensitivity. Clone train/val/test of one root must be insufficient. Verified dependencies required.",
+  "protocol": "lfm3-covariance-birth 1.0",
+  "seeds": {
+    "birth": [
+      6061,
+      6067,
+      6073
+    ],
+    "kernel": 6017,
+    "shuffle": "CPU torch generator per study seed in named_modules order, flatten per projection",
+    "studies": [
+      6109,
+      6263,
+      6407
+    ]
+  },
+  "source_manifest_sha256": "d67160dae19da22d9fdb5fb47768f8e19980f840cfac28bcce79785612febd73",
+  "telemetry": {
+    "aggregation": "sum joules, time and tokens then divide. Full-vocabulary head chunks <=64 positions.",
+    "device": "cuda:0 RTX 3080, initialize before peak reset, <7.2 GiB and post-exit <50 MiB, idle-board guard before every script",
+    "source": "direct nvmlDeviceGetPowerUsage, nominal 100 Hz plus synchronized endpoints, trapezoidal board J, no baseline subtraction, wall monotonic including host launches, J/N, N/J, J/3600, J/s, no thermal efficiency claim"
+  },
+  "utc": "2026-12-30T03:40:01.349086+00:00",
+  "windows": {
+    "cal": 48,
+    "inputs": "BOS then previous labels; score all positions, no EOS, plans/*.json fixes exact raw offsets, IDs, hashes; exclude any shared token 8-gram within each study or with prior v2 cal/eval",
+    "targets": 64,
+    "test": 8,
+    "val": 8
+  }
+}
