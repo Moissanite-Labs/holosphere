@@ -1,0 +1,8 @@
+PREREGISTRATION.json: OK
+guard: idle board confirmed, covariance.py wiki cold
+ERROR[INSUFFICIENT_CPU_RAM]: MemAvailable 7.03 GiB < required 10.00 GiB
+
+real	0m0.209s
+user	0m0.137s
+sys	0m0.038s
+post_exit_mib=2 rc=2

@@ -1,0 +1,21 @@
+PREREGISTRATION.json: OK
+guard: idle board confirmed, covariance.py python warm
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+python False raw_lut4 0.1277529097048263 None 3.1514514840000003
+python False ema_ctrl 0.12775703603236463 None 3.3175911740000004
+python False blind_pair 0.12535846365370235 None 3.0502268850000003
+python False u7_observer 0.1279587645994564 None 3.123926634
+python False m2_cov 0.1091588450651757 None 3.1326808720000003
+python False observer_m2 0.11077546858075828 None 3.094983563
+python False reflected_null 0.1930791960529671 None 3.314609759
+python False shuffled_null 0.15243997044804394 None 3.2000825880000003
+python False reversed_null 0.12769714141660082 None 3.4481423330000003
+python_warm {'prereg': 'b5a7ae92442e226e594a84c32697e3ba7bc8f8a4b29bf7f43405ce8297b383be', 'device': 'NVIDIA GeForce RTX 3080 Laptop GPU', 'torch': '2.15.0+cu132', 'triton': '3.9.0', 'peak_allocated': 3945886720, 'peak_reserved': 4060086272, 'peak_nvml': 4321378304, 'cleanup_bytes': 0, 'script': 'ff3662ca5e1f8494ae7a07454d53a1d4b5c799a2e977525845443c749988e443', 'common': 'aed7106f28bbaafc377ddfc33511bd68d92e7c77f91d84d1ba6fc0caad32b808', 'runtime': '5d080fb2eb39b64c9d6fc11df7bc7f91db481615bc6a4cb342ff00ada27165cc'}
+
+real	0m56.369s
+user	0m45.809s
+sys	0m9.223s
+post_exit_mib=2 rc=0
