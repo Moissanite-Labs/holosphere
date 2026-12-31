@@ -315,7 +315,7 @@ class TestSiliSphereV5CPU(unittest.TestCase):
         # Ensure clean target never runs unguarded rm -rf $(VAR)
         self.assertIsNone(re.search(r"rm\s+-[^\n]*\$\(", mk_txt))
         readme_txt = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("https://huggingface.co/ahrazzle/SiliSphere", readme_txt)
+        self.assertIn("https://huggingface.co/ahrazzle/Holosphere-v5-A16-BlockH4-SECDED-mlabs", readme_txt)
         v5_section = "\n".join(readme_txt.splitlines()[:45])
         rx_v5 = re.compile(
             r"\b(?:" + "tr" + r"ack[-_ ]s\d+|" + "EX" + r"P-Q\d+|" + "K" + r"G-[A-Z0-9_-]+|"

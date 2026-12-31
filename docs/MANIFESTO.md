@@ -1,6 +1,6 @@
 # Project HoloSphere — The Silicon–Geometry Isomorphism Manifesto
 
-> **Captured:** 2026-11-25 | **Target Repository:** `Moissanite-Labs/holosphere` (kernel exports to `Moissanite-Labs/silikernels`)  
+> **Captured:** 2026-11-25 | **Target Repository:** `Moissanite-Labs/holosphere` (kernel exports to `Moissanite-Labs/kernels`)  
 > **Protocol Anchor:** `Track S114` / `PREREG-S114` (active locked empirical claims bound exclusively to falsifiable `CS-08` equal-wall-clock, held-out BPB, peak VRAM, and `0 B` register-spill kill gates; RTX 3080 laptop `GA104M` NVML `mJ/tok†` energy readings are informational, uncontrolled, and provisional — deferred from locked kill-gate decisions).
 
 ---
@@ -44,7 +44,7 @@ Every architectural piece inside **Project HoloSphere** earns its seat from an e
 | **`Track S109` (`TerraCore`, `aletheia#107`)** | `H9a` raw-deflate learnability wall **`CONFIRMED`** (`z = +51.1/+160.4`, `13.95×` Probe-LM); `MHPlate` `100.0%` EN+AR IR parsing; looped-core grokking bottleneck (`W10-OBS-34`) | Structural/plate interface diagnostics & honest looped-core limits |
 | **`Track S110` & `S112` (`aletheia#98/#103`)** | `Cayley2x2` **`#1/14`** (`2.3033 BPB`, `-3.94%`, `H10b FALSIFIED` `W10-OBS-35`); **`36/36`** pure-`Init` `Lean 4.36.0` theorems in `lean/HoloSphereInvariants.lean` (`0` Mathlib, `0` `Classical.choice`, `0` `sorryAx`) | Machine-checked conservation & stability laws (`lean/`) + surgical `Cayley2x2` fusion |
 | **`Track S111` (`Weft-Geosphere`)** | `100/100` 5-class poison blocked, `25/25` clean accepted, `~20 KiB` Merkle receipt + `O(1)` atomic rollback (+ `16 B` $\Pi_{t_0}$ holonomy rollback law `W10-OBS-37`) | Audited continual live adaptation & weight-space airlock |
-| **`Moissanite-Labs/silikernels` + `Track S113/S115`** | `27/27` `0 B`-spill HoloSphere V2 `sm_86` kernels + live `intel-rapl`/NVML energy telemetry (laptop energy figures are uncontrolled, provisional, and deferred from locked gates; `Moissanite-Labs/silisense` one-way `telemetry.py` contract) | Bare-metal zero-spill kernel substrate & informational `mJ/tok†` telemetry (uncontrolled, provisional; non-gating) |
+| **`Moissanite-Labs/kernels` + `Track S113/S115`** | `27/27` `0 B`-spill HoloSphere V2 `sm_86` kernels + live `intel-rapl`/NVML energy telemetry (laptop energy figures are uncontrolled, provisional, and deferred from locked gates; `Moissanite-Labs/sense` one-way `telemetry.py` contract) | Bare-metal zero-spill kernel substrate & informational `mJ/tok†` telemetry (uncontrolled, provisional; non-gating) |
 
 ---
 
